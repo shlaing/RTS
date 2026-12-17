@@ -121,3 +121,50 @@ The low and high cover hit-chance penalties are 30 and 60 percent, stored in
 canonical rule signature follows the M1.1 movement-rule signature in the state
 hash. M0.3 and M1.1 replay hashes were refreshed only to include the new M2.1
 cover-rule values; command and movement rules are unchanged.
+
+## M2.2: Rifles, suppression and casualties
+
+Add a Red squad of six to the playable firing-range level, mirrored near tile
+`(9,9)` from Blue's starting formation. A stationary active soldier automatically
+fires at the nearest visible active enemy; equal distances use stable roster
+order. A soldier with a movement path does not fire. The first shot is available
+on tick 30, then at 30-tick intervals. Shots are selected and rolled from the
+same tick-start state and their damage and suppression are applied together, so
+Blue and Red do not act in side order.
+
+Rifles have a 30-tile squared-Euclidean range, 25 percent base hit chance, and
+fire every 30 ticks. Soldiers have 100 health and a hit deals 50 damage. At zero
+health, a seeded 60 percent roll downs the soldier; otherwise the soldier dies.
+Downed soldiers cannot act or be targeted and die after 900 ticks (45 seconds at
+20 ticks per second). Rescue is deferred to M2.3. A miss adds 8 suppression to
+its target and a hit adds 25, capped at 100. Suppression decays by 10 per second.
+It reduces the shooter's hit chance linearly to half at 100 suppression. Low and
+high cover multiply hit chance by 70 and 40 percent. The effective chance is
+calculated as one integer floor after multiplying base chance, cover factor and
+suppression factor; random hit rolls use integer percentages.
+
+The combat values, including the 6,000-tick (five-minute) balance-test limit,
+are stored in `data/simulation/m2_2_combat_rules.json` and validated by its
+schema. A side wins when the other side has no active (not downed or dead)
+soldiers. A balance-test draw or cap is not a win.
+
+`data/levels/squad_duel.json` defines a separate wall-free duel with mirrored
+horizontal spawn formations, all soldiers in initial line of sight, and high
+cover edges facing the opposing formation. Each balance run gives high cover to
+only one squad. Run 100 fixed seeds with Blue covered first, then the same 100
+seeds with Red covered; everything else stays equal. Report each run's Blue
+wins, Red wins, draws and timeouts. High cover must win at least 80 of 100
+matches in each side assignment. If either run falls below 80, stop and report
+the result before changing any combat values or tests.
+
+M2.2 extends the canonical hash in this order: existing tick, seed, RNG, test
+counter, map, movement rules and cover rules; M2.2 combat-rule signature,
+combat-enabled flag and winner; then Blue soldiers followed by Red soldiers in
+roster order. For each soldier the hash includes position, destination, every
+path tile, health, suppression, status, downed timer, firing cooldown,
+suppression-decay remainder and path length. Every later state field must be
+added to this ordered hash. The older state-construction signature keeps combat
+disabled for movement and replay fixtures; playable maps pass the Red spawn
+formation explicitly to enable combat. Existing replay hashes are refreshed
+only because these new state and rule fields are now covered; movement, M2.1
+cover and replay commands are unchanged.

@@ -18,12 +18,21 @@ var camera_target := Vector3(6.0, 0.0, 6.0)
 var camera_yaw := 45.0
 var camera_size := 18.0
 var previous_positions: Array[Vector2i] = []
+var blue_soldier_material: StandardMaterial3D
+var red_soldier_material: StandardMaterial3D
+var downed_material: StandardMaterial3D
+var dead_material: StandardMaterial3D
+var rendered_status: Array[String] = []
 
 
 func _ready() -> void:
 	_define_pan_actions()
 	map = MapGridScript.load_file("res://data/levels/firing_range.json")
-	state = SimulationScript.create_state(1, map)
+	var red_spawns: Array[Vector2i] = [
+		Vector2i(9, 9), Vector2i(10, 9), Vector2i(11, 9),
+		Vector2i(9, 10), Vector2i(10, 10), Vector2i(11, 10)
+	]
+	state = SimulationScript.create_state(1, map, [], red_spawns)
 	camera_target = Vector3(map.width / 2.0, 0.0, map.height / 2.0)
 	_build_world()
 	_sync_positions()
@@ -50,7 +59,7 @@ func _process(delta: float) -> void:
 	accumulator += delta
 	while accumulator >= TICK_SECONDS:
 		previous_positions.clear()
-		for soldier: Dictionary in state.squad:
+		for soldier: Dictionary in _all_soldiers():
 			previous_positions.append(soldier["position"])
 		var empty_commands: Array[Dictionary] = []
 		SimulationScript.step(state, empty_commands)
@@ -96,7 +105,11 @@ func _build_world() -> void:
 	var low_cover_material := _material(Color("c1a05b"))
 	var high_cover_material := _material(Color("6f91a8"))
 	var soldier_material := _material(Color("e6dfaa"))
+	blue_soldier_material = soldier_material
+	red_soldier_material = _material(Color("c94b4b"))
 	var selection_material := _material(Color("37e6df"))
+	downed_material = _material(Color("e2a83f"))
+	dead_material = _material(Color("44484d"))
 	_add_lighting()
 	var floor_mesh := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
@@ -152,16 +165,19 @@ func _build_world() -> void:
 	camera.current = true
 	add_child(camera)
 	_update_camera()
-	for index in range(6):
+	for index in range(12):
 		var soldier := MeshInstance3D.new()
 		var shape := CapsuleMesh.new()
 		shape.radius = 0.22
 		shape.height = 0.9
 		soldier.mesh = shape
-		soldier.material_override = soldier_material
+		soldier.material_override = blue_soldier_material if index < 6 else red_soldier_material
 		soldier.position.y = 0.45
 		add_child(soldier)
 		soldier_meshes.append(soldier)
+		rendered_status.append("active")
+		if index >= 6:
+			continue
 		var marker := MeshInstance3D.new()
 		var ring := TorusMesh.new()
 		ring.inner_radius = 0.28
@@ -233,22 +249,63 @@ func _update_camera() -> void:
 
 func _sync_positions() -> void:
 	previous_positions.clear()
-	for soldier: Dictionary in state.squad:
+	for soldier: Dictionary in _all_soldiers():
 		previous_positions.append(soldier["position"])
 	_update_soldier_positions()
 
 
 func _update_soldier_positions() -> void:
-	for index in range(state.squad.size()):
-		var soldier: Dictionary = state.squad[index]
+	var soldiers := _all_soldiers()
+	for index in range(soldiers.size()):
+		var soldier: Dictionary = soldiers[index]
 		var position: Vector2i = soldier["position"]
 		var previous: Vector2i = (
 			previous_positions[index]
-			if previous_positions.size() == state.squad.size()
+			if previous_positions.size() == soldiers.size()
 			else position
 		)
 		var weight := clampf(accumulator / TICK_SECONDS, 0.0, 1.0)
 		var smooth_x := lerpf(previous.x, position.x, weight) / 1000.0
 		var smooth_z := lerpf(previous.y, position.y, weight) / 1000.0
-		soldier_meshes[index].position = Vector3(smooth_x, 0.45, smooth_z)
-		selection_markers[index].position = Vector3(smooth_x, 0.025, smooth_z)
+		var mesh := soldier_meshes[index]
+		var status := String(soldier["status"])
+		if rendered_status[index] != status:
+			_set_soldier_appearance(mesh, index, status)
+			rendered_status[index] = status
+		var height := 0.45
+		if status == "downed":
+			height = 0.09
+		elif status == "dead":
+			height = 0.18
+		mesh.position = Vector3(smooth_x, height, smooth_z)
+		if index < selection_markers.size():
+			selection_markers[index].position = Vector3(smooth_x, 0.025, smooth_z)
+			selection_markers[index].visible = selected and String(soldier["status"]) == "active"
+
+
+func _all_soldiers() -> Array[Dictionary]:
+	var soldiers: Array[Dictionary] = []
+	soldiers.append_array(state.squad)
+	soldiers.append_array(state.red_squad)
+	return soldiers
+
+
+func _set_soldier_appearance(mesh: MeshInstance3D, index: int, status: String) -> void:
+	match status:
+		"downed":
+			var downed_shape := BoxMesh.new()
+			downed_shape.size = Vector3(0.65, 0.18, 0.4)
+			mesh.mesh = downed_shape
+			mesh.material_override = downed_material
+		"dead":
+			var dead_shape := SphereMesh.new()
+			dead_shape.radius = 0.18
+			dead_shape.height = 0.36
+			mesh.mesh = dead_shape
+			mesh.material_override = dead_material
+		_:
+			var active_shape := CapsuleMesh.new()
+			active_shape.radius = 0.22
+			active_shape.height = 0.9
+			mesh.mesh = active_shape
+			mesh.material_override = blue_soldier_material if index < 6 else red_soldier_material

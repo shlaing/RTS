@@ -1,0 +1,17 @@
+{
+  "width": 20,
+  "height": 8,
+  "blocked_tiles": [],
+  "blue_spawn_tiles": [[2, 2], [3, 2], [2, 3], [3, 3], [2, 4], [3, 4]],
+  "red_spawn_tiles": [[17, 2], [16, 2], [17, 3], [16, 3], [17, 4], [16, 4]],
+  "blue_high_cover_edges": [
+    {"tile": [2, 2], "direction": "east"}, {"tile": [3, 2], "direction": "east"},
+    {"tile": [2, 3], "direction": "east"}, {"tile": [3, 3], "direction": "east"},
+    {"tile": [2, 4], "direction": "east"}, {"tile": [3, 4], "direction": "east"}
+  ],
+  "red_high_cover_edges": [
+    {"tile": [17, 2], "direction": "west"}, {"tile": [16, 2], "direction": "west"},
+    {"tile": [17, 3], "direction": "west"}, {"tile": [16, 3], "direction": "west"},
+    {"tile": [17, 4], "direction": "west"}, {"tile": [16, 4], "direction": "west"}
+  ]
+}

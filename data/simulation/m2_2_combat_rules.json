@@ -1,0 +1,23 @@
+{
+  "ticks_per_second": 20,
+  "rifle_range_tiles": 30,
+  "fire_interval_ticks": 30,
+  "first_shot_tick": 30,
+  "base_hit_chance_percent": 25,
+  "no_cover_multiplier_percent": 100,
+  "low_cover_multiplier_percent": 70,
+  "high_cover_multiplier_percent": 40,
+  "soldier_health": 100,
+  "rifle_damage": 50,
+  "downed_chance_percent": 60,
+  "downed_duration_ticks": 900,
+  "near_miss_suppression": 8,
+  "hit_suppression": 25,
+  "maximum_suppression": 100,
+  "suppression_decay_per_second": 10,
+  "maximum_suppression_hit_penalty_percent": 50,
+  "test_match_tick_limit": 6000,
+  "balance_seed_start": 1,
+  "balance_seed_count": 100,
+  "minimum_high_cover_wins": 80
+}

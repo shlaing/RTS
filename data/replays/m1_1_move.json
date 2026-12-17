@@ -5,5 +5,5 @@
   "commands": [
     [{"type": "move", "tile_x": 2, "tile_y": 0}]
   ],
-  "expected_final_hash": "3fe0b91c9eda1edab4661e1175212ce8c861770ab54ea0c9c48c52378ac14019"
+  "expected_final_hash": "0da7cc1224e06132beb93644b17b49339c322027dc85ee7b90b4d0a46e2e5a27"
 }

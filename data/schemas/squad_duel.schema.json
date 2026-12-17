@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["width", "height", "blocked_tiles", "blue_spawn_tiles", "red_spawn_tiles", "blue_high_cover_edges", "red_high_cover_edges"],
+  "properties": {
+    "width": {"const": 20},
+    "height": {"const": 8},
+    "blocked_tiles": {"type": "array", "maxItems": 0},
+    "blue_spawn_tiles": {"$ref": "#/$defs/sixTiles"},
+    "red_spawn_tiles": {"$ref": "#/$defs/sixTiles"},
+    "blue_high_cover_edges": {"$ref": "#/$defs/coverEdges"},
+    "red_high_cover_edges": {"$ref": "#/$defs/coverEdges"}
+  },
+  "$defs": {
+    "tile": {
+      "type": "array",
+      "items": {"type": "integer", "minimum": 0},
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "sixTiles": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/tile"},
+      "minItems": 6,
+      "maxItems": 6
+    },
+    "coverEdges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tile", "direction"],
+        "properties": {
+          "tile": {"$ref": "#/$defs/tile"},
+          "direction": {"enum": ["north", "east", "south", "west"]}
+        }
+      },
+      "minItems": 6,
+      "maxItems": 6
+    }
+  }
+}

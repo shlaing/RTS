@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ticks_per_second", "rifle_range_tiles", "fire_interval_ticks", "first_shot_tick", "base_hit_chance_percent", "no_cover_multiplier_percent", "low_cover_multiplier_percent", "high_cover_multiplier_percent", "soldier_health", "rifle_damage", "downed_chance_percent", "downed_duration_ticks", "near_miss_suppression", "hit_suppression", "maximum_suppression", "suppression_decay_per_second", "maximum_suppression_hit_penalty_percent", "test_match_tick_limit", "balance_seed_start", "balance_seed_count", "minimum_high_cover_wins"],
+  "properties": {
+    "ticks_per_second": {"type": "integer", "minimum": 1},
+    "rifle_range_tiles": {"type": "integer", "minimum": 0},
+    "fire_interval_ticks": {"type": "integer", "minimum": 1},
+    "first_shot_tick": {"type": "integer", "minimum": 1},
+    "base_hit_chance_percent": {"type": "integer", "minimum": 0, "maximum": 100},
+    "no_cover_multiplier_percent": {"type": "integer", "minimum": 0, "maximum": 100},
+    "low_cover_multiplier_percent": {"type": "integer", "minimum": 0, "maximum": 100},
+    "high_cover_multiplier_percent": {"type": "integer", "minimum": 0, "maximum": 100},
+    "soldier_health": {"type": "integer", "minimum": 1},
+    "rifle_damage": {"type": "integer", "minimum": 1},
+    "downed_chance_percent": {"type": "integer", "minimum": 0, "maximum": 100},
+    "downed_duration_ticks": {"type": "integer", "minimum": 1},
+    "near_miss_suppression": {"type": "integer", "minimum": 0},
+    "hit_suppression": {"type": "integer", "minimum": 0},
+    "maximum_suppression": {"type": "integer", "minimum": 1},
+    "suppression_decay_per_second": {"type": "integer", "minimum": 0},
+    "maximum_suppression_hit_penalty_percent": {"type": "integer", "minimum": 0, "maximum": 100},
+    "test_match_tick_limit": {"type": "integer", "minimum": 1},
+    "balance_seed_start": {"type": "integer", "minimum": 0},
+    "balance_seed_count": {"type": "integer", "minimum": 1},
+    "minimum_high_cover_wins": {"type": "integer", "minimum": 0}
+  }
+}
