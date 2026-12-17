@@ -9,6 +9,7 @@ const TICK_SECONDS := 0.05
 var map: MapGrid
 var state: SimulationState
 var camera: Camera3D
+var debug_grid: MeshInstance3D
 var soldier_meshes: Array[MeshInstance3D] = []
 var selection_markers: Array[MeshInstance3D] = []
 var accumulator := 0.0
@@ -59,7 +60,9 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_Q:
+		if event.keycode == KEY_G:
+			debug_grid.visible = not debug_grid.visible
+		elif event.keycode == KEY_Q:
 			camera_yaw -= 90.0
 			_update_camera()
 		elif event.keycode == KEY_E:
@@ -102,6 +105,7 @@ func _build_world() -> void:
 	floor_mesh.material_override = ground_material
 	floor_mesh.position = Vector3(map.width / 2.0, -0.05, map.height / 2.0)
 	add_child(floor_mesh)
+	_build_debug_grid()
 	for blocked_tile in map.blocked_tiles:
 		var obstacle := MeshInstance3D.new()
 		var box := BoxMesh.new()
@@ -168,6 +172,27 @@ func _build_world() -> void:
 		marker.visible = false
 		add_child(marker)
 		selection_markers.append(marker)
+
+
+func _build_debug_grid() -> void:
+	var line_material := StandardMaterial3D.new()
+	line_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	line_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	line_material.albedo_color = Color(0.82, 0.91, 1.0, 0.55)
+	var line_mesh := ImmediateMesh.new()
+	line_mesh.surface_begin(Mesh.PRIMITIVE_LINES, line_material)
+	for x in range(map.width + 1):
+		line_mesh.surface_add_vertex(Vector3(x, 0.015, 0.0))
+		line_mesh.surface_add_vertex(Vector3(x, 0.015, map.height))
+	for y in range(map.height + 1):
+		line_mesh.surface_add_vertex(Vector3(0.0, 0.015, y))
+		line_mesh.surface_add_vertex(Vector3(map.width, 0.015, y))
+	line_mesh.surface_end()
+	debug_grid = MeshInstance3D.new()
+	debug_grid.name = "DebugGrid"
+	debug_grid.mesh = line_mesh
+	debug_grid.visible = false
+	add_child(debug_grid)
 
 
 func _add_lighting() -> void:

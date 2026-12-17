@@ -18,7 +18,11 @@ ALLOWED = {
     "tools": {"sim", "ai", "data"},
     "tests": {"sim", "ai", "data"},
 }
-TEST_VIEW_EXCEPTIONS = {"mouse_tile_mapping_test.gd", "isometric_camera_test.gd"}
+TEST_DEPENDENCY_EXCEPTIONS = {
+    "mouse_tile_mapping_test.gd": {"view"},
+    "isometric_camera_test.gd": {"view"},
+    "debug_grid_test.gd": {"game"},
+}
 RESOURCE_PATH = re.compile(r"res://([^\"']+)")
 
 
@@ -30,8 +34,10 @@ def main() -> int:
             continue
         for script in owner_dir.rglob("*.gd"):
             script_dependencies = allowed_dependencies
-            if owner == "tests" and script.name in TEST_VIEW_EXCEPTIONS:
-                script_dependencies = allowed_dependencies | {"view"}
+            if owner == "tests" and script.name in TEST_DEPENDENCY_EXCEPTIONS:
+                script_dependencies = (
+                    allowed_dependencies | TEST_DEPENDENCY_EXCEPTIONS[script.name]
+                )
             for line_number, line in enumerate(script.read_text(encoding="utf-8").splitlines(), 1):
                 if not re.search(r"\b(?:preload|load)\s*\(", line):
                     continue
