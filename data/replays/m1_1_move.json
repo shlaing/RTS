@@ -1,0 +1,9 @@
+{
+  "format_version": 2,
+  "seed": "702",
+  "map": "res://data/maps/m1_1_test.json",
+  "commands": [
+    [{"type": "move", "tile_x": 2, "tile_y": 0}]
+  ],
+  "expected_final_hash": "04bdc0eed6c54605cb882f72883b4b1c1eee9af17c2794c4f8f16e50870bbd09"
+}

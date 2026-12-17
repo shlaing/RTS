@@ -33,3 +33,30 @@ the existing M0.2 fields. Tests must prove a saved replay matches and that remov
 or changing its test command makes the hash mismatch. The test command is not a
 gameplay command and exists only to verify replay handling until game commands are
 implemented.
+
+## M1.1: Integer grid movement and pathfinding
+
+Maps are JSON files containing width, height and blocked tiles; edge cover is
+deferred. The simulation uses integer A* with eight directions, cost 10 for a
+straight step and 14 for a diagonal step, and forbids diagonal corner cutting.
+The single test unit moves at 150 integer units per tick (3 m/s). Move commands
+are recorded in replays. Unit position and path are part of the state hash. A move
+to a blocked or unreachable tile is rejected without changing simulation state.
+Maps use blocked tile pairs `[x, y]`; replays identify their map by JSON resource
+path. The test unit starts at the center of tile `(0, 0)`. Its speed and the A*
+step costs are stored in `data/simulation/m1_1_rules.json`, checked against
+`data/schemas/m1_1_rules.schema.json`. Map files follow
+`data/schemas/map.schema.json` and are validated when loaded.
+
+M1.1 acceptance requires 100 seeded random moves to reachable destinations to
+arrive successfully.
+
+The M1.1 canonical state hash adds map dimensions and blocked tiles, movement
+rule values, the last move target, then the test unit's position and remaining
+path. Existing replay hashes are refreshed because these state fields are now
+covered by the hash; no prior movement rule changed.
+
+M1.1 adds the replay map field and move command under replay format version 2.
+Version 1 remains supported for existing command-only logs and uses an empty
+192-by-192 map. Its expected final hash is refreshed to include the new M1.1
+state fields.

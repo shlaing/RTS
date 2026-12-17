@@ -1,0 +1,5 @@
+{
+  "straight_step_cost": 10,
+  "diagonal_step_cost": 14,
+  "test_unit_speed_per_tick": 150
+}

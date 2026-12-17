@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "straight_step_cost",
+    "diagonal_step_cost",
+    "test_unit_speed_per_tick"
+  ],
+  "properties": {
+    "straight_step_cost": {"type": "integer", "minimum": 1},
+    "diagonal_step_cost": {"type": "integer", "minimum": 1},
+    "test_unit_speed_per_tick": {"type": "integer", "minimum": 1}
+  }
+}

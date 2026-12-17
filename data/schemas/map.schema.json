@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["width", "height", "blocked_tiles"],
+  "properties": {
+    "width": {"type": "integer", "minimum": 1, "maximum": 192},
+    "height": {"type": "integer", "minimum": 1, "maximum": 192},
+    "blocked_tiles": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {"type": "integer", "minimum": 0},
+        "minItems": 2,
+        "maxItems": 2
+      }
+    }
+  }
+}
