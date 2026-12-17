@@ -35,7 +35,7 @@ static func pan_direction(input_direction: Vector2, yaw_degrees: float) -> Vecto
 		direction = direction.normalized()
 	var yaw_radians := deg_to_rad(yaw_degrees)
 	var screen_right := Vector3(cos(yaw_radians), 0.0, -sin(yaw_radians))
-	var screen_up := Vector3(sin(yaw_radians), 0.0, cos(yaw_radians))
+	var screen_up := Vector3(-sin(yaw_radians), 0.0, -cos(yaw_radians))
 	var movement := screen_right * direction.x - screen_up * direction.y
 	movement.y = 0.0
 	if movement.length_squared() > 1.0:
