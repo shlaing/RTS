@@ -1,0 +1,22 @@
+; Engine configuration file.
+; This project starts as an empty 3D scene for milestone M0.1.
+
+config_version=5
+
+[application]
+
+config/name="Hull Down"
+run/main_scene="res://game/main.tscn"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/gdUnit4/plugin.cfg")
+
+[debug]
+
+gdscript/warnings/untyped_declaration=2
