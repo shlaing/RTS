@@ -1,0 +1,10 @@
+{
+  "format_version": 1,
+  "seed": "12345",
+  "commands": [
+    [{"type": "test_adjust_counter", "amount": 1}],
+    [],
+    [{"type": "test_adjust_counter", "amount": 1}]
+  ],
+  "expected_final_hash": "075c79ce966385710828c47c5f643a5ffff59f3faa0319288ffad28621b58b70"
+}

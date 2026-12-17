@@ -19,3 +19,17 @@ state. Future state fields must be added to the hash in a documented order.
 M0.2 determinism checks compare hashes after 10,000 ticks: the same seed must
 produce the same hash in separate runs, and different seeds must produce different
 hashes.
+
+## M0.3: Versioned JSON replays
+
+A replay is JSON with a format version, a seed encoded as a decimal string, one
+command list per tick, and an expected final state hash encoded as a string. The
+headless runner replays the commands and exits non-zero for a malformed or
+unsupported replay, or when the resulting hash differs from the expected hash.
+
+M0.3 adds a test-only `test_adjust_counter` command that changes a counter
+in simulation state. The counter is included in the canonical state hash after
+the existing M0.2 fields. Tests must prove a saved replay matches and that removing
+or changing its test command makes the hash mismatch. The test command is not a
+gameplay command and exists only to verify replay handling until game commands are
+implemented.
