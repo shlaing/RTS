@@ -18,7 +18,7 @@ ALLOWED = {
     "tools": {"sim", "ai", "data"},
     "tests": {"sim", "ai", "data"},
 }
-TEST_VIEW_EXCEPTIONS = {"mouse_tile_mapping_test.gd"}
+TEST_VIEW_EXCEPTIONS = {"mouse_tile_mapping_test.gd", "isometric_camera_test.gd"}
 RESOURCE_PATH = re.compile(r"res://([^\"']+)")
 
 

@@ -3,16 +3,18 @@ extends Node3D
 const MapGridScript = preload("res://sim/map_grid.gd")
 const SimulationScript = preload("res://sim/simulation.gd")
 const MouseTileMapper = preload("res://view/mouse_tile_mapper.gd")
+const IsometricCamera = preload("res://view/isometric_camera.gd")
 const TICK_SECONDS := 0.05
 
 var map: MapGrid
 var state: SimulationState
 var camera: Camera3D
 var soldier_meshes: Array[MeshInstance3D] = []
+var selection_markers: Array[MeshInstance3D] = []
 var accumulator := 0.0
 var selected := false
 var camera_target := Vector3(6.0, 0.0, 6.0)
-var camera_yaw := 0.0
+var camera_yaw := 45.0
 var camera_size := 18.0
 var previous_positions: Array[Vector2i] = []
 
@@ -21,6 +23,7 @@ func _ready() -> void:
 	_define_pan_actions()
 	map = MapGridScript.load_file("res://data/maps/m1_1_test.json")
 	state = SimulationScript.create_state(1, map)
+	camera_target = Vector3(map.width / 2.0, 0.0, map.height / 2.0)
 	_build_world()
 	_sync_positions()
 
@@ -57,10 +60,10 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_Q:
-			camera_yaw -= PI / 2.0
+			camera_yaw -= 90.0
 			_update_camera()
 		elif event.keycode == KEY_E:
-			camera_yaw += PI / 2.0
+			camera_yaw += 90.0
 			_update_camera()
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
@@ -76,6 +79,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				var position: Vector2i = soldier["position"]
 				if Vector2i(int(position.x / 1000), int(position.y / 1000)) == tile:
 					selected = true
+			_set_selection_visible()
 		elif event.button_index == MOUSE_BUTTON_RIGHT and selected:
 			var tile := MouseTileMapper.screen_to_tile(camera, event.position, map)
 			if tile.x >= 0:
@@ -84,10 +88,16 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _build_world() -> void:
+	var ground_material := _material(Color("496b58"))
+	var wall_material := _material(Color("b06d3b"))
+	var soldier_material := _material(Color("e6dfaa"))
+	var selection_material := _material(Color("37e6df"))
+	_add_lighting()
 	var floor_mesh := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(map.width, map.height)
 	floor_mesh.mesh = plane
+	floor_mesh.material_override = ground_material
 	floor_mesh.position = Vector3(map.width / 2.0, -0.05, map.height / 2.0)
 	add_child(floor_mesh)
 	for blocked_tile in map.blocked_tiles:
@@ -95,10 +105,14 @@ func _build_world() -> void:
 		var box := BoxMesh.new()
 		box.size = Vector3(0.9, 0.8, 0.9)
 		obstacle.mesh = box
+		obstacle.material_override = wall_material
 		obstacle.position = Vector3(blocked_tile.x + 0.5, 0.4, blocked_tile.y + 0.5)
 		add_child(obstacle)
 	camera = Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	var viewport_size := get_viewport().get_visible_rect().size
+	var aspect_ratio := viewport_size.x / maxf(viewport_size.y, 1.0)
+	camera_size = IsometricCamera.frame_size(map.width, map.height, aspect_ratio)
 	camera.size = camera_size
 	camera.current = true
 	add_child(camera)
@@ -109,18 +123,56 @@ func _build_world() -> void:
 		shape.radius = 0.22
 		shape.height = 0.9
 		soldier.mesh = shape
+		soldier.material_override = soldier_material
 		soldier.position.y = 0.45
 		add_child(soldier)
 		soldier_meshes.append(soldier)
+		var marker := MeshInstance3D.new()
+		var ring := TorusMesh.new()
+		ring.inner_radius = 0.28
+		ring.outer_radius = 0.38
+		marker.mesh = ring
+		marker.material_override = selection_material
+		marker.position.y = 0.025
+		marker.visible = false
+		add_child(marker)
+		selection_markers.append(marker)
+
+
+func _add_lighting() -> void:
+	var world_environment := WorldEnvironment.new()
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color("202832")
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color("d3dded")
+	environment.ambient_light_energy = 0.65
+	world_environment.environment = environment
+	add_child(world_environment)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-50.0, -30.0, 0.0)
+	sun.light_color = Color("fff1d8")
+	sun.light_energy = 1.1
+	add_child(sun)
+
+
+func _material(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.85
+	return material
+
+
+func _set_selection_visible() -> void:
+	for marker in selection_markers:
+		marker.visible = selected
 
 
 func _update_camera() -> void:
 	if camera == null:
 		return
 	camera.size = camera_size
-	var offset := Vector3(0.0, 12.0, 12.0).rotated(Vector3.UP, camera_yaw)
-	camera.position = camera_target + offset
-	camera.look_at(camera_target, Vector3.UP)
+	IsometricCamera.place_camera(camera, camera_target, 12.0, camera_yaw)
 
 
 func _sync_positions() -> void:
@@ -143,3 +195,4 @@ func _update_soldier_positions() -> void:
 		var smooth_x := lerpf(previous.x, position.x, weight) / 1000.0
 		var smooth_z := lerpf(previous.y, position.y, weight) / 1000.0
 		soldier_meshes[index].position = Vector3(smooth_x, 0.45, smooth_z)
+		selection_markers[index].position = Vector3(smooth_x, 0.025, smooth_z)
