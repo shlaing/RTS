@@ -90,3 +90,34 @@ stable roster order for each soldier, position, destination tile and remaining
 path. The test counter remains after the RNG state; map signature and movement
 rules follow it. M0.3 and M1.1 replay hashes were refreshed solely because the
 hashed state now includes six soldiers' positions, destinations and paths.
+
+## M2.1: Line of sight and directional edge cover
+
+Full blocked wall tiles block line of sight. Low and high edge cover do not.
+A ray passing exactly through a tile corner is blocked only when both tiles
+beside that corner are full wall tiles. Trenches and shooting are not part of
+M2.1.
+
+Edge cover is listed by tile, cardinal direction and level: `north`, `east`,
+`south` or `west`, and `low` or `high`. North is decreasing y. Duplicate
+tile/direction pairs, unknown directions or levels, and tiles outside the map
+make a map invalid. Cover protects only the tile on which it is listed.
+
+The cover query accepts shooter and target tiles and derives which target tile
+edges face the shooter. Cardinal shots consider the edge toward the shooter.
+Diagonal shots consider both adjoining cardinal edges and use the better cover
+level without adding their effects. Front, flank and rear in the tests describe
+the shot's direction relative to the covered edge; units do not gain a facing
+field.
+
+An integer range query accepts its range as a parameter and compares squared
+tile distance with squared range. The exact range limit is in range. It does
+not use weapon data or initiate shooting. The firing-range test level exercises
+distance, line of sight and directional cover, and displays low and high edge
+cover with Godot built-in shapes.
+
+The low and high cover hit-chance penalties are 30 and 60 percent, stored in
+`data/simulation/m2_1_cover_rules.json` and validated by its schema. Their
+canonical rule signature follows the M1.1 movement-rule signature in the state
+hash. M0.3 and M1.1 replay hashes were refreshed only to include the new M2.1
+cover-rule values; command and movement rules are unchanged.

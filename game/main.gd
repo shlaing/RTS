@@ -21,7 +21,7 @@ var previous_positions: Array[Vector2i] = []
 
 func _ready() -> void:
 	_define_pan_actions()
-	map = MapGridScript.load_file("res://data/maps/m1_1_test.json")
+	map = MapGridScript.load_file("res://data/levels/firing_range.json")
 	state = SimulationScript.create_state(1, map)
 	camera_target = Vector3(map.width / 2.0, 0.0, map.height / 2.0)
 	_build_world()
@@ -90,6 +90,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _build_world() -> void:
 	var ground_material := _material(Color("496b58"))
 	var wall_material := _material(Color("b06d3b"))
+	var low_cover_material := _material(Color("c1a05b"))
+	var high_cover_material := _material(Color("6f91a8"))
 	var soldier_material := _material(Color("e6dfaa"))
 	var selection_material := _material(Color("37e6df"))
 	_add_lighting()
@@ -108,6 +110,35 @@ func _build_world() -> void:
 		obstacle.material_override = wall_material
 		obstacle.position = Vector3(blocked_tile.x + 0.5, 0.4, blocked_tile.y + 0.5)
 		add_child(obstacle)
+	for cover_entry in map.edge_cover_entries:
+		var cover_tile: Vector2i = cover_entry["tile"]
+		var cover_direction: String = cover_entry["direction"]
+		var cover_level: int = cover_entry["level"]
+		var cover_mesh := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		var cover_height := 0.4 if cover_level == MapGridScript.COVER_LOW else 0.85
+		if cover_direction == "north" or cover_direction == "south":
+			box.size = Vector3(0.9, cover_height, 0.16)
+		else:
+			box.size = Vector3(0.16, cover_height, 0.9)
+		cover_mesh.mesh = box
+		cover_mesh.material_override = (
+			low_cover_material
+			if cover_level == MapGridScript.COVER_LOW
+			else high_cover_material
+		)
+		var cover_position := Vector3(cover_tile.x + 0.5, cover_height / 2.0, cover_tile.y + 0.5)
+		match cover_direction:
+			"north":
+				cover_position.z = cover_tile.y + 0.08
+			"east":
+				cover_position.x = cover_tile.x + 0.92
+			"south":
+				cover_position.z = cover_tile.y + 0.92
+			"west":
+				cover_position.x = cover_tile.x + 0.08
+		cover_mesh.position = cover_position
+		add_child(cover_mesh)
 	camera = Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	var viewport_size := get_viewport().get_visible_rect().size

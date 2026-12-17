@@ -14,6 +14,24 @@
         "minItems": 2,
         "maxItems": 2
       }
+    },
+    "edge_cover": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tile", "direction", "level"],
+        "properties": {
+          "tile": {
+            "type": "array",
+            "items": {"type": "integer", "minimum": 0},
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "direction": {"enum": ["north", "east", "south", "west"]},
+          "level": {"enum": ["low", "high"]}
+        }
+      }
     }
   }
 }

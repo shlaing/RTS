@@ -1,0 +1,14 @@
+{
+  "width": 12,
+  "height": 12,
+  "blocked_tiles": [
+    [5, 0], [5, 1], [5, 2], [5, 3], [5, 4], [5, 5],
+    [5, 7], [5, 8], [5, 9], [5, 10], [5, 11]
+  ],
+  "edge_cover": [
+    {"tile": [3, 3], "direction": "north", "level": "low"},
+    {"tile": [3, 3], "direction": "west", "level": "high"},
+    {"tile": [8, 3], "direction": "east", "level": "low"},
+    {"tile": [8, 3], "direction": "south", "level": "high"}
+  ]
+}

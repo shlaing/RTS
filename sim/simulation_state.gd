@@ -8,6 +8,7 @@ var test_counter: int = 0
 var map: MapGrid
 var squad: Array[Dictionary] = []
 var rules: M1MovementRules
+var cover_rules: M2CoverRules
 
 
 func _init(initial_seed: int, initial_map: MapGrid = null) -> void:
@@ -17,6 +18,8 @@ func _init(initial_seed: int, initial_map: MapGrid = null) -> void:
 	map = initial_map if initial_map != null else MapGrid.new(192, 192, [])
 	rules = M1MovementRules.load_default()
 	assert(rules != null, "M1.1 movement rules are missing or invalid.")
+	cover_rules = M2CoverRules.load_default()
+	assert(cover_rules != null, "M2.1 cover rules are missing or invalid.")
 	var start_tiles: Array[Vector2i] = [
 		Vector2i.ZERO, Vector2i(1, 0), Vector2i(2, 0),
 		Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 1)

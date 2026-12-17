@@ -103,13 +103,13 @@ static func _assign_destinations(state: SimulationState, anchor: Vector2i) -> Ar
 
 
 static func state_hash(state: SimulationState) -> String:
-	# Canonical order: tick, seed, RNG, counter, map, rules, then each soldier's
-	# position, destination, path.
+	# Canonical order: tick, seed, RNG, counter, map, movement rules, cover rules,
+	# then each soldier's position, destination, path.
 	# Every new state field must be appended here and documented in DECISIONS.md.
 	var parts: Array[String] = [
 		str(state.tick_count), str(state.seed_value), str(state.rng.state),
 		str(state.test_counter), state.map.canonical_signature(),
-		state.rules.canonical_signature()
+		state.rules.canonical_signature(), state.cover_rules.canonical_signature()
 	]
 	for soldier: Dictionary in state.squad:
 		var position: Vector2i = soldier["position"]

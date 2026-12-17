@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["low_cover_hit_chance_penalty", "high_cover_hit_chance_penalty"],
+  "properties": {
+    "low_cover_hit_chance_penalty": {"type": "integer", "minimum": 0, "maximum": 100},
+    "high_cover_hit_chance_penalty": {"type": "integer", "minimum": 0, "maximum": 100}
+  }
+}
