@@ -44,8 +44,8 @@ func _define_pan_actions() -> void:
 func _process(delta: float) -> void:
 	var direction := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if direction != Vector2.ZERO:
-		var planar := Vector3(direction.x, 0.0, direction.y).rotated(Vector3.UP, camera_yaw)
-		camera_target += planar * delta * 12.0
+		var pan_direction := IsometricCamera.pan_direction(direction, camera_yaw)
+		camera_target += pan_direction * delta * 12.0
 	_update_camera()
 	accumulator += delta
 	while accumulator >= TICK_SECONDS:

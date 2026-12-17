@@ -27,3 +27,17 @@ static func frame_size(map_width: int, map_height: int, aspect_ratio: float) -> 
 	)
 	var safe_aspect := maxf(aspect_ratio, 0.1)
 	return maxf(vertical_span, horizontal_span / safe_aspect) * 1.2
+
+
+static func pan_direction(input_direction: Vector2, yaw_degrees: float) -> Vector3:
+	var direction := input_direction
+	if direction.length_squared() > 1.0:
+		direction = direction.normalized()
+	var yaw_radians := deg_to_rad(yaw_degrees)
+	var screen_right := Vector3(cos(yaw_radians), 0.0, -sin(yaw_radians))
+	var screen_up := Vector3(sin(yaw_radians), 0.0, cos(yaw_radians))
+	var movement := screen_right * direction.x - screen_up * direction.y
+	movement.y = 0.0
+	if movement.length_squared() > 1.0:
+		movement = movement.normalized()
+	return movement
