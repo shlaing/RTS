@@ -18,6 +18,7 @@ ALLOWED = {
     "tools": {"sim", "ai", "data"},
     "tests": {"sim", "ai", "data"},
 }
+TEST_VIEW_EXCEPTIONS = {"mouse_tile_mapping_test.gd"}
 RESOURCE_PATH = re.compile(r"res://([^\"']+)")
 
 
@@ -28,12 +29,15 @@ def main() -> int:
         if not owner_dir.exists():
             continue
         for script in owner_dir.rglob("*.gd"):
+            script_dependencies = allowed_dependencies
+            if owner == "tests" and script.name in TEST_VIEW_EXCEPTIONS:
+                script_dependencies = allowed_dependencies | {"view"}
             for line_number, line in enumerate(script.read_text(encoding="utf-8").splitlines(), 1):
                 if not re.search(r"\b(?:preload|load)\s*\(", line):
                     continue
                 for match in RESOURCE_PATH.finditer(line):
                     target_owner = match.group(1).split("/", 1)[0]
-                    if target_owner in ALLOWED and target_owner not in allowed_dependencies:
+                    if target_owner in ALLOWED and target_owner not in script_dependencies:
                         relative = script.relative_to(ROOT)
                         violations.append(
                             f"{relative}:{line_number}: {owner}/ may not depend on {target_owner}/"

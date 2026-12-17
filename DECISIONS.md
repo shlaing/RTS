@@ -60,3 +60,33 @@ M1.1 adds the replay map field and move command under replay format version 2.
 Version 1 remains supported for existing command-only logs and uses an empty
 192-by-192 map. Its expected final hash is refreshed to include the new M1.1
 state fields.
+
+## M1.2: Squad selection and isometric controls
+
+Replace the single test unit with one squad of six soldiers. A squad move gives
+each soldier a separate destination tile near the clicked tile. Use an orthographic
+isometric camera; WASD pans, the mouse wheel zooms, and Q/E rotate the view by 90°.
+Left-click selects the squad and right-click issues its move order. The view reads
+simulation state and sends commands, and does not change simulation positions.
+Smooth movement between simulation ticks is view-only. Use Godot built-in shapes
+for placeholder soldiers and terrain.
+
+The 3-by-2 formation is centered on the clicked tile in map orientation, with
+offsets `(-1,-1), (0,-1), (1,-1), (-1,0), (0,0), (1,0)` in stable roster order.
+Invalid slots are reassigned to the
+nearest free, in-bounds, unblocked tile reachable by that soldier. Nearest uses
+octile tile distance; equal distances use row-major order (lower y, then lower
+x). The squad move is rejected without changing state only if the clicked tile
+is blocked, outside the map or unreachable from every soldier, or six valid
+distinct destinations cannot be assigned. M1.2 tests destination assignment
+beside a wall and in a map corner, plus mouse-click-to-tile conversion.
+
+The architecture boundary has one explicit exception: the dedicated
+`tests/mouse_tile_mapping_test.gd` may depend on `view/` to test mouse-click-to-tile
+conversion. Other tests remain restricted to their existing dependency boundary.
+
+The M1.2 state hash replaces the single test unit's position and path with, in
+stable roster order for each soldier, position, destination tile and remaining
+path. The test counter remains after the RNG state; map signature and movement
+rules follow it. M0.3 and M1.1 replay hashes were refreshed solely because the
+hashed state now includes six soldiers' positions, destinations and paths.

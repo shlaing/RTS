@@ -45,11 +45,13 @@ func test_blocked_move_is_rejected_without_changing_state() -> void:
 
 
 func test_unreachable_move_is_rejected_without_changing_state() -> void:
-	var blocked_tiles: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1)]
-	var map := MapGrid.new(3, 3, blocked_tiles)
+	var blocked_tiles: Array[Vector2i] = []
+	for y in range(8):
+		blocked_tiles.append(Vector2i(3, y))
+	var map := MapGrid.new(8, 8, blocked_tiles)
 	var state := Simulation.create_state(81, map)
 	var original_hash := Simulation.state_hash(state)
-	var commands: Array[Dictionary] = [{"type": "move", "tile_x": 2, "tile_y": 2}]
+	var commands: Array[Dictionary] = [{"type": "move", "tile_x": 7, "tile_y": 7}]
 
 	assert_bool(Simulation.step(state, commands)).is_false()
 	assert_str(Simulation.state_hash(state)).is_equal(original_hash)
@@ -58,20 +60,25 @@ func test_unreachable_move_is_rejected_without_changing_state() -> void:
 func test_unit_moves_at_most_one_hundred_fifty_units_per_tick() -> void:
 	var map: MapGrid = MapGrid.load_file(TEST_MAP_PATH)
 	var state := Simulation.create_state(83, map)
-	var start_position := state.unit_position
+	var start_soldier: Dictionary = state.squad[0]
+	var start_position: Vector2i = start_soldier["position"]
 	var commands: Array[Dictionary] = [{"type": "move", "tile_x": 2, "tile_y": 0}]
 
 	assert_bool(Simulation.step(state, commands)).is_true()
-	assert_int(state.unit_position.x - start_position.x).is_equal(150)
-	assert_int(state.unit_position.y - start_position.y).is_equal(0)
-	assert_array(state.unit_path).is_not_empty()
+	var moved_soldier: Dictionary = state.squad[0]
+	var moved_position: Vector2i = moved_soldier["position"]
+	assert_int(moved_position.x - start_position.x).is_equal(150)
+	assert_int(moved_position.y - start_position.y).is_equal(0)
+	assert_array(moved_soldier["path"]).is_not_empty()
 
 
 func test_state_hash_changes_when_the_remaining_path_changes() -> void:
 	var map: MapGrid = MapGrid.load_file(TEST_MAP_PATH)
 	var first_state := Simulation.create_state(89, map)
 	var second_state := Simulation.create_state(89, map)
-	second_state.unit_path = [Vector2i(1, 0), Vector2i(2, 0)]
+	var soldier: Dictionary = second_state.squad[0]
+	soldier["path"] = [Vector2i(1, 0), Vector2i(2, 0)]
+	second_state.squad[0] = soldier
 
 	assert_str(Simulation.state_hash(first_state)).is_not_equal(
 		Simulation.state_hash(second_state)
@@ -82,7 +89,9 @@ func test_state_hash_changes_when_the_last_move_target_changes() -> void:
 	var map := MapGrid.new(4, 4, [])
 	var first_state := Simulation.create_state(93, map)
 	var second_state := Simulation.create_state(93, map)
-	second_state.last_move_target = Vector2i(1, 0)
+	var soldier: Dictionary = second_state.squad[0]
+	soldier["destination_tile"] = Vector2i(1, 0)
+	second_state.squad[0] = soldier
 
 	assert_str(Simulation.state_hash(first_state)).is_not_equal(
 		Simulation.state_hash(second_state)
@@ -97,8 +106,9 @@ func test_retargeting_mid_tile_can_return_to_current_tile_center() -> void:
 	Simulation.step(state, first_move)
 
 	assert_bool(Simulation.step(state, replacement_move)).is_true()
-	assert_vector(state.unit_position).is_equal(map.tile_center(Vector2i.ZERO))
-	assert_array(state.unit_path).is_empty()
+	var soldier: Dictionary = state.squad[0]
+	assert_vector(soldier["position"]).is_equal(map.tile_center(Vector2i.ZERO))
+	assert_array(soldier["path"]).is_empty()
 
 
 func test_one_hundred_seeded_reachable_moves_all_arrive() -> void:
@@ -123,12 +133,19 @@ func test_one_hundred_seeded_reachable_moves_all_arrive() -> void:
 
 		assert_bool(Simulation.step(state, move_commands)).is_true()
 		for _tick in range(1000):
-			if state.unit_position == map.tile_center(destination):
+			var all_arrived := true
+			for soldier_value: Variant in state.squad:
+				var soldier: Dictionary = soldier_value
+				if soldier["position"] != map.tile_center(soldier["destination_tile"]):
+					all_arrived = false
+			if all_arrived:
 				break
 			var empty_commands: Array[Dictionary] = []
 			Simulation.step(state, empty_commands)
-		assert_vector(state.unit_position).is_equal(map.tile_center(destination))
-		assert_array(state.unit_path).is_empty()
+		for soldier_value: Variant in state.squad:
+			var soldier: Dictionary = soldier_value
+			assert_vector(soldier["position"]).is_equal(map.tile_center(soldier["destination_tile"]))
+			assert_array(soldier["path"]).is_empty()
 
 
 func test_saved_move_replay_reproduces_hash_of_position_and_path() -> void:
