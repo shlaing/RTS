@@ -204,6 +204,19 @@ func test_high_cover_wins_at_least_eighty_matches_with_each_side_covered() -> vo
 	).is_true()
 
 
+func test_uncovered_duel_is_close_to_even_across_one_hundred_seeds() -> void:
+	var rules: Variant = _load_combat_rules()
+	assert_object(rules).is_not_null()
+	if rules == null:
+		return
+	var results := _run_balance_batch("", rules)
+	var summary := _format_results(results)
+	print("Uncovered run: " + summary)
+	assert_int(
+		absi(int(results["blue_wins"]) - int(results["red_wins"]))
+	).override_failure_message("Uncovered duel should be close to even. " + summary).is_less_equal(20)
+
+
 func _run_balance_batch(covered_side: String, rules: Variant) -> Dictionary:
 	var results := {"blue_wins": 0, "red_wins": 0, "draws": 0, "timeouts": 0}
 	var level_data := _load_duel_level()
