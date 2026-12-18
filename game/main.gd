@@ -347,10 +347,10 @@ func _update_soldier_positions() -> void:
 			var cover_tile: Vector2i = cover_slot["tile"]
 			cover_text = "%d,%d %s" % [cover_tile.x, cover_tile.y, cover_slot["direction"]]
 		overlay_lines.append(
-			"%s %d: %s | cover %s | suppression %d"
+			"%s %d: %s | status %s | cover %s | suppression %d"
 			% [
 				"Blue" if index < 6 else "Red", index % 6 + 1,
-				soldier["action"], cover_text, soldier["suppression"]
+				soldier["action"], status, cover_text, soldier["suppression"]
 			]
 		)
 		if rendered_status[index] != status:

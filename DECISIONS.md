@@ -208,9 +208,13 @@ values live in data files with schemas.
 
 The behaviour yard is a deterministic test level for cover seeking, rescue and
 grenade dodging. The O key toggles a view-only debug overlay showing action,
-cover slot and suppression. The T key sends the test grenade command at the
-mouse tile. Shot debug lines last 0.2 seconds and use the shooter's team colour;
-the overlay, line rendering and input visualization do not modify sim state.
+active/downed/dead status, cover slot and suppression. Actions are chosen every
+five ticks; because combat resolves after that decision, an action can lag a new
+suppression value until the next decision. Downed and dead soldiers retain the
+last action they had while active. The T key sends the test grenade command at
+the mouse tile. Shot debug lines last 0.2 seconds and use the shooter's team
+colour; the overlay, line rendering and input visualization do not modify sim
+state.
 
 M2.3 cover seeking adds the behavior-rule signature after the combat-rule
 signature in the canonical hash. Per soldier, after the existing M2.2 fields,

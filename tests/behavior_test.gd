@@ -60,12 +60,22 @@ func test_cover_seeking_skips_occupied_cover_slot() -> void:
 func test_suppression_eighty_makes_soldier_prone_and_stops_advance() -> void:
 	var state: Variant = _cover_state()
 	_set_soldier(state, 0, Vector2i(2, 4), 82, Vector2i(10, 4))
+	var seeking: Dictionary = state.squad[0]
+	seeking["action"] = "seeking_cover"
+	seeking["cover_slot"] = {
+		"tile": Vector2i(4, 4), "direction": "east", "level": MapGrid.COVER_HIGH
+	}
+	seeking["path"] = [Vector2i(3, 4), Vector2i(4, 4)]
+	state.squad[0] = seeking
+	_set_soldier(state, 1, Vector2i(3, 5), 84, Vector2i(10, 5))
 	var commands: Array[Dictionary] = []
 	for _tick in range(5):
 		Simulation.step(state, commands)
 
 	assert_str(String(state.squad[0]["action"])).is_equal("prone")
 	assert_array(state.squad[0]["path"]).is_empty()
+	assert_str(String(state.squad[1]["action"])).is_equal("prone")
+	assert_array(state.squad[1]["path"]).is_empty()
 
 
 func test_soldier_resumes_saved_move_below_forty_suppression() -> void:

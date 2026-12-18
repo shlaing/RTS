@@ -79,3 +79,21 @@ func test_shot_line_rendering_reads_sim_trace_without_changing_hash() -> void:
 	main_node.call("_update_shot_line_lifetimes", 0.21)
 	assert_array(lines).is_empty()
 	main_node.queue_free()
+
+
+func test_behavior_overlay_shows_downed_and_dead_status() -> void:
+	var main_node: Node = MainScene.instantiate()
+	add_child(main_node)
+	var state: Variant = main_node.get("state")
+	var downed: Dictionary = state.squad[2]
+	downed["status"] = "downed"
+	downed["action"] = "prone"
+	state.squad[2] = downed
+	var dead: Dictionary = state.squad[5]
+	dead["status"] = "dead"
+	state.squad[5] = dead
+	main_node.call("_update_soldier_positions")
+	var overlay: Label = main_node.get("behavior_overlay")
+	assert_bool(overlay.text.contains("Blue 3: prone | status downed | cover -")).is_true()
+	assert_bool(overlay.text.contains("Blue 6: order | status dead | cover -")).is_true()
+	main_node.queue_free()
