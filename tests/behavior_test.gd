@@ -19,6 +19,11 @@ func test_cover_behavior_rules_load_priorities_and_thresholds() -> void:
 	assert_int(rules.cover_slot_minimum_hold_ticks).is_equal(40)
 	assert_int(rules.rescue_treatment_ticks).is_equal(120)
 	assert_int(rules.rescue_health_percent).is_equal(40)
+	assert_int(rules.grenade_fuse_ticks).is_equal(60)
+	assert_int(rules.grenade_damage).is_equal(100)
+	assert_int(rules.grenade_blast_radius_tiles).is_equal(2)
+	assert_int(rules.grenade_dodge_radius_tiles).is_equal(5)
+	assert_int(rules.shot_line_duration_milliseconds).is_equal(200)
 
 
 func test_behavior_yard_loads_cover_and_wall_scenarios() -> void:

@@ -6,5 +6,5 @@
     [],
     [{"type": "test_adjust_counter", "amount": 1}]
   ],
-  "expected_final_hash": "d6ca9fb35aa553e7af4ffc8d3d364dec10e9b27c1bcc5e23a431709a72284aab"
+  "expected_final_hash": "e3e61aabf89c49fee413586aed3183ca44db20b15ccfd83a132c9e2f4286e0c9"
 }

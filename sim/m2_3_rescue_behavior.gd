@@ -96,7 +96,13 @@ static func sync_dragged(state: SimulationState) -> void:
 		var roster: Array = state.squad if team_index == 0 else state.red_squad
 		for rescuer_index in range(roster.size()):
 			var rescuer: Dictionary = roster[rescuer_index]
-			if rescuer["action"] != "rescue_drag":
+			if (
+				rescuer["action"] != "rescue_drag"
+				and not (
+					String(rescuer["action"]).begins_with("dodging_grenade")
+					and rescuer["resume_action"] == "rescue_drag"
+				)
+			):
 				continue
 			var casualty_index := int(rescuer["rescue_target_index"])
 			if casualty_index < 0 or casualty_index >= roster.size():

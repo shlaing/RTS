@@ -5,7 +5,9 @@ const CONFIG_PATH := "res://data/simulation/m2_3_behavior_rules.json"
 const RULE_FIELDS: Array[String] = [
 	"ticks_per_second", "behavior_interval_ticks", "prone_suppression_threshold",
 	"cover_search_radius_tiles", "cover_resume_suppression", "cover_slot_minimum_hold_ticks",
-	"rescue_treatment_ticks", "rescue_health_percent"
+	"rescue_treatment_ticks", "rescue_health_percent", "grenade_fuse_ticks",
+	"grenade_damage", "grenade_blast_radius_tiles", "grenade_dodge_radius_tiles",
+	"shot_line_duration_milliseconds"
 ]
 
 var ticks_per_second: int
@@ -16,6 +18,11 @@ var cover_resume_suppression: int
 var cover_slot_minimum_hold_ticks: int
 var rescue_treatment_ticks: int
 var rescue_health_percent: int
+var grenade_fuse_ticks: int
+var grenade_damage: int
+var grenade_blast_radius_tiles: int
+var grenade_dodge_radius_tiles: int
+var shot_line_duration_milliseconds: int
 
 
 func _init(values: Dictionary) -> void:
@@ -59,6 +66,11 @@ static func _is_valid(values: Dictionary) -> bool:
 		and values["rescue_treatment_ticks"] > 0
 		and values["rescue_health_percent"] >= 0
 		and values["rescue_health_percent"] <= 100
+		and values["grenade_fuse_ticks"] > 0
+		and values["grenade_damage"] >= 0
+		and values["grenade_blast_radius_tiles"] >= 0
+		and values["grenade_dodge_radius_tiles"] >= 0
+		and values["shot_line_duration_milliseconds"] > 0
 	)
 
 

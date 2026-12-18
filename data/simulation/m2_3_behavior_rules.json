@@ -6,5 +6,10 @@
   "cover_resume_suppression": 40,
   "cover_slot_minimum_hold_ticks": 40,
   "rescue_treatment_ticks": 120,
-  "rescue_health_percent": 40
+  "rescue_health_percent": 40,
+  "grenade_fuse_ticks": 60,
+  "grenade_damage": 100,
+  "grenade_blast_radius_tiles": 2,
+  "grenade_dodge_radius_tiles": 5,
+  "shot_line_duration_milliseconds": 200
 }

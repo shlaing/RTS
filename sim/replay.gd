@@ -157,9 +157,12 @@ static func _validate_command(command: Variant, format_version: int) -> String:
 		return "Each command must be a JSON object."
 	if command.get("type") == "test_adjust_counter":
 		return _validate_adjust_counter(command)
-	if command.get("type") == "move":
+	var command_type := String(command.get("type"))
+	if command_type == "move" or command_type == "test_grenade":
 		if format_version != FORMAT_VERSION:
-			return "move commands require replay format version 2."
+			return "%s commands require replay format version 2." % command_type
+		if command_type == "test_grenade":
+			return _validate_test_grenade(command)
 		return _validate_move(command)
 	return "Unsupported replay command."
 
@@ -177,6 +180,16 @@ static func _validate_move(command: Dictionary) -> String:
 		return "move tile_x must be an integer."
 	if not _is_integer_number(command.get("tile_y")):
 		return "move tile_y must be an integer."
+	return ""
+
+
+static func _validate_test_grenade(command: Dictionary) -> String:
+	if command.size() != 3:
+		return "test_grenade command must contain tile_x and tile_y."
+	if not _is_integer_number(command.get("tile_x")):
+		return "test_grenade tile_x must be an integer."
+	if not _is_integer_number(command.get("tile_y")):
+		return "test_grenade tile_y must be an integer."
 	return ""
 
 

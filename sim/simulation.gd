@@ -21,7 +21,7 @@ static func step(state: SimulationState, commands: Array[Dictionary]) -> bool:
 		return true
 	var move_assignments: Array[Dictionary] = []
 	for command in commands:
-		if not _is_valid_command(command):
+		if not _is_valid_command(command, state):
 			return false
 		if command["type"] == "move":
 			var anchor := Vector2i(int(command["tile_x"]), int(command["tile_y"]))
@@ -32,6 +32,11 @@ static func step(state: SimulationState, commands: Array[Dictionary]) -> bool:
 	for command in commands:
 		if command["type"] == "test_adjust_counter":
 			state.test_counter += int(command["amount"])
+		elif command["type"] == "test_grenade":
+			state.grenades.append({
+				"tile": Vector2i(int(command["tile_x"]), int(command["tile_y"])),
+				"ticks_remaining": state.behavior_rules.grenade_fuse_ticks
+			})
 	if not move_assignments.is_empty():
 		for index in range(state.squad.size()):
 			var soldier: Dictionary = state.squad[index]
@@ -58,7 +63,9 @@ static func step(state: SimulationState, commands: Array[Dictionary]) -> bool:
 		moving_at_tick_start["red"].append(not soldier["path"].is_empty())
 	_advance_squad(state)
 	M23RescueBehavior.sync_dragged(state)
+	state.last_tick_shots.clear()
 	_resolve_combat(state, moving_at_tick_start)
+	M23GrenadeBehavior.tick_grenades(state)
 	return true
 
 
@@ -121,8 +128,8 @@ static func _assign_destinations(state: SimulationState, anchor: Vector2i) -> Ar
 
 
 static func state_hash(state: SimulationState) -> String:
-	# Canonical order: tick, seed, RNG, counter, map, movement rules, cover rules,
-	# combat and behaviour rules, winner, then Blue and Red soldiers in roster order.
+	# Canonical order: tick, seed, RNG, counter, map, rule signatures, combat flag,
+	# winner, grenades, shot traces, then Blue and Red soldiers in roster order.
 	# Every new state field must be appended here and documented in DECISIONS.md.
 	var parts: Array[String] = [
 		str(state.tick_count), str(state.seed_value), str(state.rng.state),
@@ -131,6 +138,15 @@ static func state_hash(state: SimulationState) -> String:
 		state.combat_rules.canonical_signature(), state.behavior_rules.canonical_signature(),
 		str(state.combat_enabled), state.winner
 	]
+	for grenade in state.grenades:
+		var tile: Vector2i = grenade["tile"]
+		parts.append("grenade:%d,%d,%d" % [tile.x, tile.y, grenade["ticks_remaining"]])
+	for shot in state.last_tick_shots:
+		var from_position: Vector2i = shot["from"]
+		var to_position: Vector2i = shot["to"]
+		parts.append("shot:%s:%d,%d:%d,%d" % [
+			shot["team"], from_position.x, from_position.y, to_position.x, to_position.y
+		])
 	for roster: Array[Dictionary] in [state.squad, state.red_squad]:
 		for soldier: Dictionary in roster:
 			var position: Vector2i = soldier["position"]
@@ -161,13 +177,17 @@ static func state_hash(state: SimulationState) -> String:
 				soldier["rescued_by_team"], soldier["rescued_by_index"],
 				soldier["treatment_ticks_remaining"]
 			])
+			parts.append("resume:%s" % soldier["resume_action"])
+			for tile: Vector2i in soldier["resume_path"]:
+				parts.append("resume-tile:%d,%d" % [tile.x, tile.y])
+			parts.append("resume-path-count:%d" % soldier["resume_path"].size())
 	var hasher := HashingContext.new()
 	hasher.start(HashingContext.HASH_SHA256)
 	hasher.update("|".join(parts).to_utf8_buffer())
 	return hasher.finish().hex_encode()
 
 
-static func _is_valid_command(command: Dictionary) -> bool:
+static func _is_valid_command(command: Dictionary, state: SimulationState) -> bool:
 	if command.get("type") == "test_adjust_counter":
 		return command.size() == 2 and _is_integer(command.get("amount"))
 	if command.get("type") == "move":
@@ -175,6 +195,14 @@ static func _is_valid_command(command: Dictionary) -> bool:
 			command.size() == 3
 			and _is_integer(command.get("tile_x"))
 			and _is_integer(command.get("tile_y"))
+		)
+	if command.get("type") == "test_grenade":
+		var target := Vector2i(int(command.get("tile_x", -1)), int(command.get("tile_y", -1)))
+		return (
+			command.size() == 3
+			and _is_integer(command.get("tile_x"))
+			and _is_integer(command.get("tile_y"))
+			and state.map.is_in_bounds(target)
 		)
 	return false
 
@@ -244,6 +272,9 @@ static func _advance_behaviour(state: SimulationState) -> void:
 		for index in range(roster.size()):
 			var soldier: Dictionary = roster[index]
 			if soldier["status"] != "active":
+				continue
+			if M23GrenadeBehavior.advance(state, team_index, index, soldier):
+				roster[index] = soldier
 				continue
 			var action := String(soldier["action"])
 			var slot: Dictionary = soldier["cover_slot"]
@@ -470,6 +501,8 @@ static func _interrupt_automatic_behaviour(
 	soldier["action"] = "order"
 	soldier["cover_slot"] = {}
 	soldier["cover_ticks"] = 0
+	soldier["resume_action"] = ""
+	soldier["resume_path"] = []
 
 
 static func _resolve_combat(state: SimulationState, moving_at_tick_start: Dictionary) -> void:
@@ -502,7 +535,8 @@ static func _resolve_combat(state: SimulationState, moving_at_tick_start: Dictio
 					var chance: int = state.combat_rules.hit_chance_percent(cover_level, shooter["suppression"])
 					all_shots.append({
 						"team": team_index, "shooter": shooter_index,
-						"target": target_index, "chance": chance
+						"target": target_index, "chance": chance,
+						"from": shooter["position"], "to": target["position"]
 					})
 					shooter["fire_cooldown"] = state.combat_rules.fire_interval_ticks
 			shooters[shooter_index] = shooter
@@ -516,12 +550,17 @@ static func _resolve_combat(state: SimulationState, moving_at_tick_start: Dictio
 		var hit := state.rng.randi_range(0, 99) < int(shot["chance"])
 		outcomes.append({
 			"team": shot["team"], "shooter": shot["shooter"],
-			"target": shot["target"], "hit": hit
+			"target": shot["target"], "hit": hit,
+			"from": shot["from"], "to": shot["to"]
 		})
 	var damage: Dictionary = {}
 	var suppression: Dictionary = {}
 	var latest_shooters: Dictionary = {}
 	for outcome in outcomes:
+		state.last_tick_shots.append({
+			"team": "blue" if int(outcome["team"]) == 0 else "red",
+			"from": outcome["from"], "to": outcome["to"]
+		})
 		var key := "%d:%d" % [1 - int(outcome["team"]), int(outcome["target"])]
 		latest_shooters[key] = {"team": outcome["team"], "index": outcome["shooter"]}
 		if outcome["hit"]:

@@ -192,17 +192,19 @@ interruption restarts treatment. Treatment revives the casualty at 40 percent
 health. Rescue behavior follows cover seeking and precedes firing in the
 priority list.
 
-The test-only grenade command targets a map tile. A grenade explodes after 60
-ticks, dealing 100 damage within a squared integer distance of 4 tiles. Any
-active soldier within squared distance 25 tries to reach a free tile outside
-the blast radius before detonation. Choose the reachable, unoccupied safe tile
-with the lowest integer path cost, then prefer greater squared distance from
-the blast and row-major order. A destination is eligible only if the soldier
-can reach it within 60 ticks at 150 integer movement units per tick. If none is
-reachable in time, move as far from the grenade as possible within that time;
-ties use row-major order. Grenade damage and action priority are resolved by the
-simulation. Tunable behaviour and grenade values live in data files with
-schemas.
+The test-only grenade command targets an in-bounds map tile and can be stored in
+format-version-2 JSON replays. The fuse is 60
+ticks; damage is 100 within squared integer tile distance 4. Any active soldier
+within squared distance 25 tries to reach an unoccupied tile outside the blast
+radius before detonation. Choose the reachable safe tile with lowest integer
+path cost, then greater squared blast distance, then row-major order. A tile is
+eligible only when its path distance can be covered by the remaining fuse at
+150 integer movement units per tick. If no safe destination is reachable,
+project movement along reachable paths for the remaining fuse, choose the
+position with greatest squared integer distance from the blast, break ties by
+row-major destination tile, then move along that path at normal tick speed.
+Grenades are resolved in list order. Tunable behaviour, grenade and shot-line
+values live in data files with schemas.
 
 The behaviour yard is a deterministic test level for cover seeking, rescue and
 grenade dodging. The O key toggles a view-only debug overlay showing action,
@@ -218,5 +220,9 @@ only for these newly hashed behavior rules and state fields.
 
 M2.3 rescue rules add treatment duration and revived health percentage to the
 same behavior-rule signature. Per soldier, the hash also includes the rescue
-target team/index, rescuer team/index and treatment ticks remaining. Replay
-hashes are refreshed for these rescue values and state fields.
+target team/index, rescuer team/index and treatment ticks remaining. Grenade
+and debug-line tunables are appended to the behavior-rule signature. The
+canonical hash then appends grenade tile/fuse entries and last-tick shot traces
+(team and integer endpoints) before soldiers. Each soldier adds resume action
+and every resume-path tile and length after rescue fields. Replay hashes are
+refreshed only because these rule values and state fields are newly hashed.

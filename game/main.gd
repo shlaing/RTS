@@ -24,6 +24,7 @@ var red_soldier_material: StandardMaterial3D
 var downed_material: StandardMaterial3D
 var dead_material: StandardMaterial3D
 var rendered_status: Array[String] = []
+var shot_line_nodes: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -52,6 +53,7 @@ func _define_pan_actions() -> void:
 
 
 func _process(delta: float) -> void:
+	_update_shot_line_lifetimes(delta)
 	var direction := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if direction != Vector2.ZERO:
 		var pan_direction := IsometricCamera.pan_direction(direction, camera_yaw)
@@ -66,6 +68,7 @@ func _process(delta: float) -> void:
 		SimulationScript.step(state, empty_commands)
 		accumulator -= TICK_SECONDS
 		_update_soldier_positions()
+		_show_shot_lines()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -74,6 +77,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			debug_grid.visible = not debug_grid.visible
 		elif event.keycode == KEY_O:
 			behavior_overlay.visible = not behavior_overlay.visible
+		elif event.keycode == KEY_T:
+			_throw_test_grenade(get_viewport().get_mouse_position())
 		elif event.keycode == KEY_Q:
 			camera_yaw -= 90.0
 			_update_camera()
@@ -256,6 +261,54 @@ func _material(color: Color) -> StandardMaterial3D:
 func _set_selection_visible() -> void:
 	for marker in selection_markers:
 		marker.visible = selected
+
+
+func _throw_test_grenade(screen_position: Vector2) -> void:
+	var tile := MouseTileMapper.screen_to_tile(camera, screen_position, map)
+	if tile.x < 0:
+		return
+	previous_positions.clear()
+	for soldier: Dictionary in _all_soldiers():
+		previous_positions.append(soldier["position"])
+	var grenade_command: Array[Dictionary] = [{
+		"type": "test_grenade", "tile_x": tile.x, "tile_y": tile.y
+	}]
+	SimulationScript.step(state, grenade_command)
+	_update_soldier_positions()
+	_show_shot_lines()
+
+
+func _show_shot_lines() -> void:
+	for shot in state.last_tick_shots:
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.albedo_color = Color("5db8ff") if shot["team"] == "blue" else Color("ff665c")
+		var mesh := ImmediateMesh.new()
+		mesh.surface_begin(Mesh.PRIMITIVE_LINES, material)
+		var from_position: Vector2i = shot["from"]
+		var to_position: Vector2i = shot["to"]
+		mesh.surface_add_vertex(Vector3(from_position.x / 1000.0, 0.78, from_position.y / 1000.0))
+		mesh.surface_add_vertex(Vector3(to_position.x / 1000.0, 0.78, to_position.y / 1000.0))
+		mesh.surface_end()
+		var line := MeshInstance3D.new()
+		line.mesh = mesh
+		add_child(line)
+		shot_line_nodes.append({
+			"node": line,
+			"remaining": float(state.behavior_rules.shot_line_duration_milliseconds) / 1000.0
+		})
+
+
+func _update_shot_line_lifetimes(delta: float) -> void:
+	for index in range(shot_line_nodes.size() - 1, -1, -1):
+		var entry: Dictionary = shot_line_nodes[index]
+		entry["remaining"] = float(entry["remaining"]) - delta
+		if float(entry["remaining"]) <= 0.0:
+			var line: MeshInstance3D = entry["node"]
+			line.queue_free()
+			shot_line_nodes.remove_at(index)
+		else:
+			shot_line_nodes[index] = entry
 
 
 func _update_camera() -> void:

@@ -14,6 +14,8 @@ var behavior_rules: M23BehaviorRules
 var red_squad: Array[Dictionary] = []
 var winner: String = ""
 var combat_enabled: bool = false
+var grenades: Array[Dictionary] = []
+var last_tick_shots: Array[Dictionary] = []
 
 
 func _init(
@@ -89,5 +91,6 @@ func _new_soldier(tile: Vector2i) -> Dictionary:
 		"cover_ticks": 0, "latest_shooter_team": "", "latest_shooter_index": -1,
 		"rescue_target_team": "", "rescue_target_index": -1,
 		"rescued_by_team": "", "rescued_by_index": -1,
-		"treatment_ticks_remaining": 0
+		"treatment_ticks_remaining": 0, "resume_action": "",
+		"resume_path": []
 	}

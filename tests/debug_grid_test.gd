@@ -50,3 +50,32 @@ func test_o_toggles_behaviour_overlay_without_changing_simulation_state() -> voi
 	assert_bool(overlay.visible).is_false()
 	assert_str(Simulation.state_hash(state)).is_equal(original_hash)
 	main_node.queue_free()
+
+
+func test_t_sends_test_grenade_at_mouse_tile() -> void:
+	var main_node: Node = MainScene.instantiate()
+	add_child(main_node)
+	var state: Variant = main_node.get("state")
+	var viewport_size: Vector2 = main_node.get_viewport().get_visible_rect().size
+	main_node.call("_throw_test_grenade", viewport_size / 2.0)
+	assert_int(state.grenades.size()).is_equal(1)
+	main_node.queue_free()
+
+
+func test_shot_line_rendering_reads_sim_trace_without_changing_hash() -> void:
+	var main_node: Node = MainScene.instantiate()
+	add_child(main_node)
+	var state: Variant = main_node.get("state")
+	var empty_trace_hash: String = Simulation.state_hash(state)
+	state.last_tick_shots.append({
+		"team": "blue", "from": Vector2i(2500, 2500), "to": Vector2i(9500, 9500)
+	})
+	var trace_hash: String = Simulation.state_hash(state)
+	assert_str(trace_hash).is_not_equal(empty_trace_hash)
+	main_node.call("_show_shot_lines")
+	var lines: Variant = main_node.get("shot_line_nodes")
+	assert_int(lines.size()).is_equal(1)
+	assert_str(Simulation.state_hash(state)).is_equal(trace_hash)
+	main_node.call("_update_shot_line_lifetimes", 0.21)
+	assert_array(lines).is_empty()
+	main_node.queue_free()
