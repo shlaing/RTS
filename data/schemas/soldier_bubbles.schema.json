@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["appearance", "team_prefixes", "status_labels", "action_labels", "unknown_label"],
+  "properties": {
+    "appearance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["font_size"],
+      "properties": {
+        "font_size": {"type": "integer", "minimum": 6, "maximum": 24}
+      }
+    },
+    "team_prefixes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["blue", "red"],
+      "properties": {
+        "blue": {"type": "string", "minLength": 1},
+        "red": {"type": "string", "minLength": 1}
+      }
+    },
+    "status_labels": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["active", "downed", "dead"],
+      "properties": {
+        "active": {"type": "string"},
+        "downed": {"type": "string", "minLength": 1},
+        "dead": {"type": "string", "minLength": 1}
+      }
+    },
+    "action_labels": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["order", "prone", "seeking_cover", "in_cover", "rescue_approach", "rescue_drag", "rescue_assigned", "treating", "dodging_grenade", "dodging_grenade_fallback"],
+      "properties": {
+        "order": {"type": "string", "minLength": 1},
+        "prone": {"type": "string", "minLength": 1},
+        "seeking_cover": {"type": "string", "minLength": 1},
+        "in_cover": {"type": "string", "minLength": 1},
+        "rescue_approach": {"type": "string", "minLength": 1},
+        "rescue_drag": {"type": "string", "minLength": 1},
+        "rescue_assigned": {"type": "string", "minLength": 1},
+        "treating": {"type": "string", "minLength": 1},
+        "dodging_grenade": {"type": "string", "minLength": 1},
+        "dodging_grenade_fallback": {"type": "string", "minLength": 1}
+      }
+    },
+    "unknown_label": {"type": "string", "minLength": 1}
+  }
+}

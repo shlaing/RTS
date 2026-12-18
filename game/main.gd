@@ -4,6 +4,7 @@ const MapGridScript = preload("res://sim/map_grid.gd")
 const SimulationScript = preload("res://sim/simulation.gd")
 const MouseTileMapper = preload("res://view/mouse_tile_mapper.gd")
 const IsometricCamera = preload("res://view/isometric_camera.gd")
+const SoldierBubbleTextScript = preload("res://view/soldier_bubble_text.gd")
 const TICK_SECONDS := 0.05
 
 var map: MapGrid
@@ -12,9 +13,11 @@ var camera: Camera3D
 var debug_grid: MeshInstance3D
 var behavior_overlay: Label
 var soldier_meshes: Array[MeshInstance3D] = []
+var soldier_bubbles: Array[Label3D] = []
 var selection_markers: Array[MeshInstance3D] = []
 var accumulator := 0.0
 var selected := false
+var bubbles_visible := true
 var camera_target := Vector3(6.0, 0.0, 6.0)
 var camera_yaw := 45.0
 var camera_size := 18.0
@@ -30,6 +33,10 @@ var shot_line_nodes: Array[Dictionary] = []
 func _ready() -> void:
 	_define_pan_actions()
 	map = MapGridScript.load_file("res://data/levels/firing_range.json")
+	assert(
+		SoldierBubbleTextScript.is_config_valid(),
+		"Soldier bubble text data is missing or invalid."
+	)
 	var red_spawns: Array[Vector2i] = [
 		Vector2i(9, 9), Vector2i(10, 9), Vector2i(11, 9),
 		Vector2i(9, 10), Vector2i(10, 10), Vector2i(11, 10)
@@ -77,6 +84,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			debug_grid.visible = not debug_grid.visible
 		elif event.keycode == KEY_O:
 			behavior_overlay.visible = not behavior_overlay.visible
+		elif event.keycode == KEY_B:
+			bubbles_visible = not bubbles_visible
+			for bubble in soldier_bubbles:
+				bubble.visible = bubbles_visible
 		elif event.keycode == KEY_T:
 			_throw_test_grenade(get_viewport().get_mouse_position())
 		elif event.keycode == KEY_Q:
@@ -185,6 +196,19 @@ func _build_world() -> void:
 		add_child(soldier)
 		soldier_meshes.append(soldier)
 		rendered_status.append("active")
+		var bubble := Label3D.new()
+		bubble.name = "SoldierBubble%d" % index
+		bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		bubble.no_depth_test = true
+		bubble.fixed_size = true
+		bubble.font_size = int(SoldierBubbleTextScript.appearance()["font_size"])
+		bubble.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		bubble.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		bubble.outline_size = 0
+		bubble.modulate = Color.WHITE
+		bubble.visible = bubbles_visible
+		add_child(bubble)
+		soldier_bubbles.append(bubble)
 		if index >= 6:
 			continue
 		var marker := MeshInstance3D.new()
@@ -310,7 +334,6 @@ func _update_shot_line_lifetimes(delta: float) -> void:
 		else:
 			shot_line_nodes[index] = entry
 
-
 func _update_camera() -> void:
 	if camera == null:
 		return
@@ -341,6 +364,14 @@ func _update_soldier_positions() -> void:
 		var smooth_z := lerpf(previous.y, position.y, weight) / 1000.0
 		var mesh := soldier_meshes[index]
 		var status := String(soldier["status"])
+		var bubble := soldier_bubbles[index]
+		var display_text := SoldierBubbleTextScript.text_for_state(
+			soldier, "blue" if index < 6 else "red"
+		)
+		if bubble.text != display_text:
+			bubble.text = display_text
+		bubble.render_priority = 1
+		bubble.position = Vector3(smooth_x, 1.2, smooth_z)
 		var cover_text := "-"
 		var cover_slot: Dictionary = soldier["cover_slot"]
 		if not cover_slot.is_empty():

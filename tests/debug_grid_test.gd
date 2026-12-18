@@ -97,3 +97,52 @@ func test_behavior_overlay_shows_downed_and_dead_status() -> void:
 	assert_bool(overlay.text.contains("Blue 3: prone | status downed | cover -")).is_true()
 	assert_bool(overlay.text.contains("Blue 6: order | status dead | cover -")).is_true()
 	main_node.queue_free()
+
+
+func test_b_toggles_all_bubbles_and_state_changes_refresh_their_text() -> void:
+	var main_node: Node = MainScene.instantiate()
+	add_child(main_node)
+	var state: Variant = main_node.get("state")
+	var bubbles: Array = main_node.get("soldier_bubbles")
+	assert_int(bubbles.size()).is_equal(12)
+	var bubble: Label3D = bubbles[0]
+	var red_bubble: Label3D = bubbles[6]
+	assert_str(bubble.text).is_equal("B Order")
+	assert_str(red_bubble.text).is_equal("R Order")
+	assert_bool(bubble.visible).is_true()
+	assert_bool(bubble.fixed_size).is_true()
+	assert_bool(bubble.no_depth_test).is_true()
+	assert_int(bubble.font_size).is_equal(10)
+	assert_float(bubble.modulate.r).is_equal(1.0)
+	assert_float(bubble.modulate.g).is_equal(1.0)
+	assert_float(bubble.modulate.b).is_equal(1.0)
+	assert_float(red_bubble.modulate.r).is_equal(1.0)
+	assert_float(red_bubble.modulate.g).is_equal(1.0)
+	assert_float(red_bubble.modulate.b).is_equal(1.0)
+	var backgrounds := main_node.find_children("SoldierBubbleBackground*", "Sprite3D", true, false)
+	assert_array(backgrounds).is_empty()
+	var first_soldier: Dictionary = state.squad[0]
+	first_soldier["action"] = "seeking_cover"
+	state.squad[0] = first_soldier
+	var current_hash: String = Simulation.state_hash(state)
+	main_node.call("_update_soldier_positions")
+	assert_str(bubble.text).is_equal("B Seeking cover")
+	assert_str(Simulation.state_hash(state)).is_equal(current_hash)
+	var toggle := InputEventKey.new()
+	toggle.keycode = KEY_B
+	toggle.pressed = true
+	main_node.call("_unhandled_input", toggle)
+	assert_bool(bubble.visible).is_false()
+	assert_str(Simulation.state_hash(state)).is_equal(current_hash)
+	first_soldier = state.squad[0]
+	first_soldier["status"] = "downed"
+	state.squad[0] = first_soldier
+	current_hash = Simulation.state_hash(state)
+	main_node.call("_update_soldier_positions")
+	assert_str(bubble.text).is_equal("B Downed")
+	assert_bool(bubble.visible).is_false()
+	assert_str(Simulation.state_hash(state)).is_equal(current_hash)
+	main_node.call("_unhandled_input", toggle)
+	assert_bool(bubble.visible).is_true()
+	assert_str(Simulation.state_hash(state)).is_equal(current_hash)
+	main_node.queue_free()

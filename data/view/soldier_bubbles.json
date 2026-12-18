@@ -1,0 +1,27 @@
+{
+  "appearance": {
+    "font_size": 10
+  },
+  "team_prefixes": {
+    "blue": "B",
+    "red": "R"
+  },
+  "status_labels": {
+    "active": "",
+    "downed": "Downed",
+    "dead": "Dead"
+  },
+  "action_labels": {
+    "order": "Order",
+    "prone": "Prone",
+    "seeking_cover": "Seeking cover",
+    "in_cover": "In cover",
+    "rescue_approach": "Rescuing",
+    "rescue_drag": "Rescuing",
+    "rescue_assigned": "Rescuing",
+    "treating": "Treating",
+    "dodging_grenade": "Dodging",
+    "dodging_grenade_fallback": "Dodging"
+  },
+  "unknown_label": "Unknown"
+}

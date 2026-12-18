@@ -22,6 +22,7 @@ TEST_DEPENDENCY_EXCEPTIONS = {
     "mouse_tile_mapping_test.gd": {"view"},
     "isometric_camera_test.gd": {"view"},
     "debug_grid_test.gd": {"game"},
+	"soldier_bubble_test.gd": {"view"},
 }
 RESOURCE_PATH = re.compile(r"res://([^\"']+)")
 
