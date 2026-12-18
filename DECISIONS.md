@@ -168,3 +168,50 @@ disabled for movement and replay fixtures; playable maps pass the Red spawn
 formation explicitly to enable combat. Existing replay hashes are refreshed
 only because these new state and rule fields are now covered; movement, M2.1
 cover and replay commands are unchanged.
+
+## M2.3: Soldier behaviour
+
+Run behaviour decisions every five ticks, following the SPEC priority order:
+grenade dodging; at suppression 80 or above, go prone and stop advancing;
+exposed cover seeking; rescue when suppression is below 40; firing; then the
+squad order. `under fire` means suppression is above zero. A soldier seeks a
+reachable, unoccupied edge-cover slot within eight tiles that protects against
+the latest shooter. Rank candidates by cover level (high before low), then
+integer path cost, row-major tile order, and north/east/south/west edge order.
+One soldier occupies a tile and a cover slot at a time. Keep the selected slot
+for at least 40 ticks after arriving unless it no longer protects against the
+latest shooter or becomes unavailable. At suppression 80 or above, stop
+advancing and go prone. After the minimum cover hold, once suppression is below
+40, resume the saved move order. A new player order clears the prior destination
+and interrupts automatic behaviour.
+
+One active squadmate may rescue each downed casualty, and each rescuer may be
+assigned to only one casualty. The rescuer drags the casualty to a reachable,
+unoccupied cover slot, then treats them for 120 uninterrupted ticks. Any
+interruption restarts treatment. Treatment revives the casualty at 40 percent
+health. Rescue behavior follows cover seeking and precedes firing in the
+priority list.
+
+The test-only grenade command targets a map tile. A grenade explodes after 60
+ticks, dealing 100 damage within a squared integer distance of 4 tiles. Any
+active soldier within squared distance 25 tries to reach a free tile outside
+the blast radius before detonation. Choose the reachable, unoccupied safe tile
+with the lowest integer path cost, then prefer greater squared distance from
+the blast and row-major order. A destination is eligible only if the soldier
+can reach it within 60 ticks at 150 integer movement units per tick. If none is
+reachable in time, move as far from the grenade as possible within that time;
+ties use row-major order. Grenade damage and action priority are resolved by the
+simulation. Tunable behaviour and grenade values live in data files with
+schemas.
+
+The behaviour yard is a deterministic test level for cover seeking, rescue and
+grenade dodging. The O key toggles a view-only debug overlay showing action,
+cover slot and suppression. The T key sends the test grenade command at the
+mouse tile. Shot debug lines last 0.2 seconds and use the shooter's team colour;
+the overlay, line rendering and input visualization do not modify sim state.
+
+M2.3 cover seeking adds the behavior-rule signature after the combat-rule
+signature in the canonical hash. Per soldier, after the existing M2.2 fields,
+the hash adds cover slot (tile, direction and level, or empty), action, time in
+cover, and latest shooter team and roster index. Replay hashes are refreshed
+only for these newly hashed behavior rules and state fields.

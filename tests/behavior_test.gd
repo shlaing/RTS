@@ -1,0 +1,131 @@
+extends GdUnitTestSuite
+
+const MapGrid = preload("res://sim/map_grid.gd")
+const Simulation = preload("res://sim/simulation.gd")
+const RULES_PATH := "res://sim/m2_3_behavior_rules.gd"
+const BEHAVIOR_YARD_PATH := "res://data/levels/behavior_yard.json"
+
+
+func test_cover_behavior_rules_load_priorities_and_thresholds() -> void:
+	var script: Variant = load(RULES_PATH)
+	var rules: Variant = null if script == null else script.load_default()
+	assert_object(rules).is_not_null()
+	if rules == null:
+		return
+	assert_int(rules.behavior_interval_ticks).is_equal(5)
+	assert_int(rules.prone_suppression_threshold).is_equal(80)
+	assert_int(rules.cover_search_radius_tiles).is_equal(8)
+	assert_int(rules.cover_resume_suppression).is_equal(40)
+	assert_int(rules.cover_slot_minimum_hold_ticks).is_equal(40)
+
+
+func test_behavior_yard_loads_cover_and_wall_scenarios() -> void:
+	var map: MapGrid = MapGrid.load_file(BEHAVIOR_YARD_PATH)
+	assert_object(map).is_not_null()
+	if map == null:
+		return
+	assert_int(map.width).is_equal(24)
+	assert_int(map.height).is_equal(16)
+	assert_bool(map.blocked_tiles.size() > 0).is_true()
+	assert_bool(map.edge_cover_entries.size() >= 6).is_true()
+
+
+func test_under_fire_soldier_seeks_best_protective_cover() -> void:
+	var state: Variant = _cover_state()
+	_set_soldier(state, 0, Vector2i(2, 4), 10, Vector2i(10, 4))
+	_step_to_next_behavior(state)
+
+	assert_str(String(state.squad[0]["action"])).is_equal("seeking_cover")
+	assert_int(int(state.squad[0]["cover_slot"]["level"])).is_equal(MapGrid.COVER_HIGH)
+	assert_vector(state.squad[0]["cover_slot"]["tile"]).is_equal(Vector2i(4, 4))
+
+
+func test_cover_seeking_skips_occupied_cover_slot() -> void:
+	var state: Variant = _cover_state()
+	_set_soldier(state, 0, Vector2i(2, 4), 10, Vector2i(10, 4))
+	_set_soldier(state, 1, Vector2i(4, 4), 0, Vector2i(4, 4))
+	_step_to_next_behavior(state)
+
+	assert_vector(state.squad[0]["cover_slot"]["tile"]).is_equal(Vector2i(4, 3))
+	assert_bool(state.squad[0]["cover_slot"]["tile"] != state.squad[1]["position"]).is_true()
+
+
+func test_suppression_eighty_makes_soldier_prone_and_stops_advance() -> void:
+	var state: Variant = _cover_state()
+	_set_soldier(state, 0, Vector2i(2, 4), 82, Vector2i(10, 4))
+	var commands: Array[Dictionary] = []
+	for _tick in range(5):
+		Simulation.step(state, commands)
+
+	assert_str(String(state.squad[0]["action"])).is_equal("prone")
+	assert_array(state.squad[0]["path"]).is_empty()
+
+
+func test_soldier_resumes_saved_move_below_forty_suppression() -> void:
+	var state: Variant = _cover_state()
+	var cover_slot := {"tile": Vector2i(4, 4), "direction": "east", "level": MapGrid.COVER_HIGH}
+	_set_soldier(state, 0, Vector2i(4, 4), 39, Vector2i(10, 4))
+	var soldier: Dictionary = state.squad[0]
+	soldier["action"] = "in_cover"
+	soldier["cover_slot"] = cover_slot
+	soldier["cover_ticks"] = 40
+	state.squad[0] = soldier
+	_step_to_next_behavior(state)
+
+	print("resume debug: ", state.squad[0])
+	assert_str(String(state.squad[0]["action"])).is_equal("order")
+	assert_vector(state.squad[0]["destination_tile"]).is_equal(Vector2i(10, 4))
+	assert_array(state.squad[0]["path"]).is_not_empty()
+
+
+func test_new_player_order_clears_automatic_cover_destination() -> void:
+	var state: Variant = _cover_state()
+	_set_soldier(state, 0, Vector2i(4, 4), 10, Vector2i(10, 4))
+	var soldier: Dictionary = state.squad[0]
+	soldier["action"] = "in_cover"
+	soldier["cover_slot"] = {"tile": Vector2i(4, 4), "direction": "east", "level": MapGrid.COVER_HIGH}
+	state.squad[0] = soldier
+	var commands: Array[Dictionary] = [{"type": "move", "tile_x": 7, "tile_y": 4}]
+	Simulation.step(state, commands)
+
+	assert_str(String(state.squad[0]["action"])).is_equal("order")
+	assert_vector(state.squad[0]["destination_tile"]).is_not_equal(Vector2i(4, 4))
+	assert_bool(Dictionary(state.squad[0]["cover_slot"]).is_empty()).is_true()
+
+
+func _cover_state() -> Variant:
+	var cover: Array[Dictionary] = [
+		{"tile": Vector2i(4, 4), "direction": "east", "level": MapGrid.COVER_HIGH},
+		{"tile": Vector2i(4, 3), "direction": "east", "level": MapGrid.COVER_LOW}
+	]
+	var map := MapGrid.new(16, 9, [], cover)
+	var blue_spawns: Array[Vector2i] = [
+		Vector2i(2, 4), Vector2i(1, 7), Vector2i(2, 7),
+		Vector2i(3, 7), Vector2i(4, 7), Vector2i(5, 7)
+	]
+	var red_spawns: Array[Vector2i] = [
+		Vector2i(12, 4), Vector2i(13, 4), Vector2i(14, 4),
+		Vector2i(12, 5), Vector2i(13, 5), Vector2i(14, 5)
+	]
+	var state: Variant = Simulation.create_state(3301, map, blue_spawns, red_spawns)
+	return state
+
+
+func _set_soldier(
+	state: Variant, index: int, tile: Vector2i, suppression: int, destination: Vector2i
+) -> void:
+	var soldier: Dictionary = state.squad[index]
+	soldier["position"] = state.map.tile_center(tile)
+	soldier["destination_tile"] = destination
+	soldier["path"] = []
+	soldier["suppression"] = suppression
+	soldier["latest_shooter_team"] = "red"
+	soldier["latest_shooter_index"] = 0
+	state.squad[index] = soldier
+
+
+func _step_to_next_behavior(state: Variant) -> void:
+	var empty_commands: Array[Dictionary] = []
+	while state.tick_count % 5 != 4:
+		Simulation.step(state, empty_commands)
+	Simulation.step(state, empty_commands)

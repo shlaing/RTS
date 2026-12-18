@@ -10,6 +10,7 @@ var map: MapGrid
 var state: SimulationState
 var camera: Camera3D
 var debug_grid: MeshInstance3D
+var behavior_overlay: Label
 var soldier_meshes: Array[MeshInstance3D] = []
 var selection_markers: Array[MeshInstance3D] = []
 var accumulator := 0.0
@@ -71,6 +72,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_G:
 			debug_grid.visible = not debug_grid.visible
+		elif event.keycode == KEY_O:
+			behavior_overlay.visible = not behavior_overlay.visible
 		elif event.keycode == KEY_Q:
 			camera_yaw -= 90.0
 			_update_camera()
@@ -119,6 +122,7 @@ func _build_world() -> void:
 	floor_mesh.position = Vector3(map.width / 2.0, -0.05, map.height / 2.0)
 	add_child(floor_mesh)
 	_build_debug_grid()
+	_build_behavior_overlay()
 	for blocked_tile in map.blocked_tiles:
 		var obstacle := MeshInstance3D.new()
 		var box := BoxMesh.new()
@@ -211,6 +215,20 @@ func _build_debug_grid() -> void:
 	add_child(debug_grid)
 
 
+func _build_behavior_overlay() -> void:
+	var layer := CanvasLayer.new()
+	behavior_overlay = Label.new()
+	behavior_overlay.name = "BehaviorOverlay"
+	behavior_overlay.position = Vector2(12.0, 12.0)
+	behavior_overlay.add_theme_color_override("font_color", Color("f4f1df"))
+	behavior_overlay.add_theme_color_override("font_shadow_color", Color("101418"))
+	behavior_overlay.add_theme_constant_override("shadow_offset_x", 1)
+	behavior_overlay.add_theme_constant_override("shadow_offset_y", 1)
+	behavior_overlay.visible = false
+	layer.add_child(behavior_overlay)
+	add_child(layer)
+
+
 func _add_lighting() -> void:
 	var world_environment := WorldEnvironment.new()
 	var environment := Environment.new()
@@ -256,6 +274,7 @@ func _sync_positions() -> void:
 
 func _update_soldier_positions() -> void:
 	var soldiers := _all_soldiers()
+	var overlay_lines: Array[String] = []
 	for index in range(soldiers.size()):
 		var soldier: Dictionary = soldiers[index]
 		var position: Vector2i = soldier["position"]
@@ -269,6 +288,18 @@ func _update_soldier_positions() -> void:
 		var smooth_z := lerpf(previous.y, position.y, weight) / 1000.0
 		var mesh := soldier_meshes[index]
 		var status := String(soldier["status"])
+		var cover_text := "-"
+		var cover_slot: Dictionary = soldier["cover_slot"]
+		if not cover_slot.is_empty():
+			var cover_tile: Vector2i = cover_slot["tile"]
+			cover_text = "%d,%d %s" % [cover_tile.x, cover_tile.y, cover_slot["direction"]]
+		overlay_lines.append(
+			"%s %d: %s | cover %s | suppression %d"
+			% [
+				"Blue" if index < 6 else "Red", index % 6 + 1,
+				soldier["action"], cover_text, soldier["suppression"]
+			]
+		)
 		if rendered_status[index] != status:
 			_set_soldier_appearance(mesh, index, status)
 			rendered_status[index] = status
@@ -281,6 +312,8 @@ func _update_soldier_positions() -> void:
 		if index < selection_markers.size():
 			selection_markers[index].position = Vector3(smooth_x, 0.025, smooth_z)
 			selection_markers[index].visible = selected and String(soldier["status"]) == "active"
+	if behavior_overlay != null:
+		behavior_overlay.text = "\n".join(overlay_lines)
 
 
 func _all_soldiers() -> Array[Dictionary]:

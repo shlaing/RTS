@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ticks_per_second", "behavior_interval_ticks", "prone_suppression_threshold", "cover_search_radius_tiles", "cover_resume_suppression", "cover_slot_minimum_hold_ticks"],
+  "properties": {
+    "ticks_per_second": {"type": "integer", "minimum": 1},
+    "behavior_interval_ticks": {"type": "integer", "minimum": 1},
+    "prone_suppression_threshold": {"type": "integer", "minimum": 0, "maximum": 100},
+    "cover_search_radius_tiles": {"type": "integer", "minimum": 0},
+    "cover_resume_suppression": {"type": "integer", "minimum": 0, "maximum": 100},
+    "cover_slot_minimum_hold_ticks": {"type": "integer", "minimum": 0}
+  }
+}

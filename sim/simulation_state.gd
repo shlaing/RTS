@@ -10,6 +10,7 @@ var squad: Array[Dictionary] = []
 var rules: M1MovementRules
 var cover_rules: M2CoverRules
 var combat_rules: M2CombatRules
+var behavior_rules: M23BehaviorRules
 var red_squad: Array[Dictionary] = []
 var winner: String = ""
 var combat_enabled: bool = false
@@ -31,6 +32,8 @@ func _init(
 	assert(cover_rules != null, "M2.1 cover rules are missing or invalid.")
 	combat_rules = M2CombatRules.load_default()
 	assert(combat_rules != null, "M2.2 combat rules are missing or invalid.")
+	behavior_rules = M23BehaviorRules.load_default()
+	assert(behavior_rules != null, "M2.3 behavior rules are missing or invalid.")
 	combat_enabled = red_spawn_tiles.size() == 6
 	var default_blue_tiles: Array[Vector2i] = [
 		Vector2i.ZERO, Vector2i(1, 0), Vector2i(2, 0),
@@ -82,5 +85,6 @@ func _new_soldier(tile: Vector2i) -> Dictionary:
 		"position": map.tile_center(tile), "destination_tile": tile, "path": [],
 		"health": combat_rules.soldier_health, "suppression": 0, "status": "active",
 		"downed_ticks_remaining": 0, "fire_cooldown": combat_rules.first_shot_tick,
-		"suppression_decay_remainder": 0
+		"suppression_decay_remainder": 0, "action": "order", "cover_slot": {},
+		"cover_ticks": 0, "latest_shooter_team": "", "latest_shooter_index": -1
 	}

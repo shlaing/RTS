@@ -1,0 +1,17 @@
+{
+  "width": 24,
+  "height": 16,
+  "blocked_tiles": [
+    [12, 0], [12, 1], [12, 2], [12, 3], [12, 4], [12, 5], [12, 6],
+    [12, 9], [12, 10], [12, 11], [12, 12], [12, 13], [12, 14], [12, 15]
+  ],
+  "edge_cover": [
+    {"tile": [4, 4], "direction": "east", "level": "high"},
+    {"tile": [4, 5], "direction": "east", "level": "low"},
+    {"tile": [8, 4], "direction": "east", "level": "high"},
+    {"tile": [9, 10], "direction": "west", "level": "high"},
+    {"tile": [10, 10], "direction": "west", "level": "low"},
+    {"tile": [14, 8], "direction": "west", "level": "high"},
+    {"tile": [15, 8], "direction": "west", "level": "low"}
+  ]
+}

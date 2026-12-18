@@ -1,0 +1,8 @@
+{
+  "ticks_per_second": 20,
+  "behavior_interval_ticks": 5,
+  "prone_suppression_threshold": 80,
+  "cover_search_radius_tiles": 8,
+  "cover_resume_suppression": 40,
+  "cover_slot_minimum_hold_ticks": 40
+}
