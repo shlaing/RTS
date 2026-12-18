@@ -86,5 +86,8 @@ func _new_soldier(tile: Vector2i) -> Dictionary:
 		"health": combat_rules.soldier_health, "suppression": 0, "status": "active",
 		"downed_ticks_remaining": 0, "fire_cooldown": combat_rules.first_shot_tick,
 		"suppression_decay_remainder": 0, "action": "order", "cover_slot": {},
-		"cover_ticks": 0, "latest_shooter_team": "", "latest_shooter_index": -1
+		"cover_ticks": 0, "latest_shooter_team": "", "latest_shooter_index": -1,
+		"rescue_target_team": "", "rescue_target_index": -1,
+		"rescued_by_team": "", "rescued_by_index": -1,
+		"treatment_ticks_remaining": 0
 	}

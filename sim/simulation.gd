@@ -44,10 +44,11 @@ static func step(state: SimulationState, commands: Array[Dictionary]) -> bool:
 				soldier["path"] = full_path.slice(1)
 			else:
 				soldier["path"] = full_path
-			_interrupt_automatic_behaviour(soldier)
+			_interrupt_automatic_behaviour(state, "blue", index, soldier)
 			state.squad[index] = soldier
 	state.tick_count += 1
 	state.rng.randi()
+	M23RescueBehavior.tick_treatments(state)
 	if state.tick_count % state.behavior_rules.behavior_interval_ticks == 0:
 		_advance_behaviour(state)
 	var moving_at_tick_start: Dictionary = {"blue": [], "red": []}
@@ -56,6 +57,7 @@ static func step(state: SimulationState, commands: Array[Dictionary]) -> bool:
 	for soldier in state.red_squad:
 		moving_at_tick_start["red"].append(not soldier["path"].is_empty())
 	_advance_squad(state)
+	M23RescueBehavior.sync_dragged(state)
 	_resolve_combat(state, moving_at_tick_start)
 	return true
 
@@ -153,6 +155,11 @@ static func state_hash(state: SimulationState) -> String:
 			parts.append("%s,%d,%d,%s" % [
 				soldier["action"], soldier["cover_ticks"],
 				soldier["latest_shooter_index"], soldier["latest_shooter_team"]
+			])
+			parts.append("%s,%d,%s,%d,%d" % [
+				soldier["rescue_target_team"], soldier["rescue_target_index"],
+				soldier["rescued_by_team"], soldier["rescued_by_index"],
+				soldier["treatment_ticks_remaining"]
 			])
 	var hasher := HashingContext.new()
 	hasher.start(HashingContext.HASH_SHA256)
@@ -268,6 +275,12 @@ static func _advance_behaviour(state: SimulationState) -> void:
 				):
 					roster[index] = soldier
 					continue
+				if int(soldier["suppression"]) < state.behavior_rules.cover_resume_suppression:
+					if M23RescueBehavior.advance(
+						state, team_index, index, soldier, reserved_slots
+					):
+						roster[index] = soldier
+						continue
 				reserved_slots.erase(_cover_slot_key(slot))
 				soldier["cover_slot"] = {}
 				soldier["cover_ticks"] = 0
@@ -292,10 +305,17 @@ static func _advance_behaviour(state: SimulationState) -> void:
 					continue
 				roster[index] = soldier
 				continue
+			if int(soldier["suppression"]) < state.behavior_rules.cover_resume_suppression:
+				if M23RescueBehavior.advance(
+					state, team_index, index, soldier, reserved_slots
+				):
+					roster[index] = soldier
+					continue
 			if resumed_order:
 				roster[index] = soldier
 				continue
-			if int(soldier["suppression"]) > 0:
+			var protected := not slot.is_empty() and _slot_protects_latest_shooter(state, soldier)
+			if int(soldier["suppression"]) > 0 and not protected:
 				var choice := _best_cover_slot(state, team_index, index, reserved_slots)
 				if not choice.is_empty():
 					var chosen_slot: Dictionary = choice["slot"]
@@ -442,7 +462,11 @@ static func _cover_slot_key(slot: Dictionary) -> String:
 	return "%d,%d,%s" % [tile.x, tile.y, slot["direction"]]
 
 
-static func _interrupt_automatic_behaviour(soldier: Dictionary) -> void:
+static func _interrupt_automatic_behaviour(
+	state: SimulationState, team: String, index: int, soldier: Dictionary
+) -> void:
+	var team_index := 0 if team == "blue" else 1
+	M23RescueBehavior.cancel_for_order(state, team_index, index, soldier)
 	soldier["action"] = "order"
 	soldier["cover_slot"] = {}
 	soldier["cover_ticks"] = 0

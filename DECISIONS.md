@@ -215,3 +215,8 @@ signature in the canonical hash. Per soldier, after the existing M2.2 fields,
 the hash adds cover slot (tile, direction and level, or empty), action, time in
 cover, and latest shooter team and roster index. Replay hashes are refreshed
 only for these newly hashed behavior rules and state fields.
+
+M2.3 rescue rules add treatment duration and revived health percentage to the
+same behavior-rule signature. Per soldier, the hash also includes the rescue
+target team/index, rescuer team/index and treatment ticks remaining. Replay
+hashes are refreshed for these rescue values and state fields.

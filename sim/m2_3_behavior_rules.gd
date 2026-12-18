@@ -4,7 +4,8 @@ extends RefCounted
 const CONFIG_PATH := "res://data/simulation/m2_3_behavior_rules.json"
 const RULE_FIELDS: Array[String] = [
 	"ticks_per_second", "behavior_interval_ticks", "prone_suppression_threshold",
-	"cover_search_radius_tiles", "cover_resume_suppression", "cover_slot_minimum_hold_ticks"
+	"cover_search_radius_tiles", "cover_resume_suppression", "cover_slot_minimum_hold_ticks",
+	"rescue_treatment_ticks", "rescue_health_percent"
 ]
 
 var ticks_per_second: int
@@ -13,6 +14,8 @@ var prone_suppression_threshold: int
 var cover_search_radius_tiles: int
 var cover_resume_suppression: int
 var cover_slot_minimum_hold_ticks: int
+var rescue_treatment_ticks: int
+var rescue_health_percent: int
 
 
 func _init(values: Dictionary) -> void:
@@ -53,6 +56,9 @@ static func _is_valid(values: Dictionary) -> bool:
 		and values["cover_resume_suppression"] >= 0
 		and values["cover_resume_suppression"] <= 100
 		and values["cover_slot_minimum_hold_ticks"] >= 0
+		and values["rescue_treatment_ticks"] > 0
+		and values["rescue_health_percent"] >= 0
+		and values["rescue_health_percent"] <= 100
 	)
 
 

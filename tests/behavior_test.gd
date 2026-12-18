@@ -17,6 +17,8 @@ func test_cover_behavior_rules_load_priorities_and_thresholds() -> void:
 	assert_int(rules.cover_search_radius_tiles).is_equal(8)
 	assert_int(rules.cover_resume_suppression).is_equal(40)
 	assert_int(rules.cover_slot_minimum_hold_ticks).is_equal(40)
+	assert_int(rules.rescue_treatment_ticks).is_equal(120)
+	assert_int(rules.rescue_health_percent).is_equal(40)
 
 
 func test_behavior_yard_loads_cover_and_wall_scenarios() -> void:
@@ -93,6 +95,65 @@ func test_new_player_order_clears_automatic_cover_destination() -> void:
 	assert_bool(Dictionary(state.squad[0]["cover_slot"]).is_empty()).is_true()
 
 
+func test_one_rescuer_takes_each_casualty_and_drags_to_cover_before_treatment() -> void:
+	var state: Variant = _cover_state()
+	state.combat_enabled = false
+	_set_soldier(state, 0, Vector2i(2, 4), 0, Vector2i(2, 4))
+	_set_downed(state, 0)
+	_set_soldier(state, 1, Vector2i(2, 5), 0, Vector2i(2, 5))
+	_set_soldier(state, 2, Vector2i(1, 6), 0, Vector2i(1, 6))
+	_set_downed(state, 2)
+	_set_soldier(state, 3, Vector2i(3, 5), 0, Vector2i(3, 5))
+	_step_to_next_behavior(state)
+
+	assert_int(_rescuers_assigned_to(state, 0)).is_equal(1)
+	assert_int(_rescuers_assigned_to(state, 2)).is_equal(1)
+	assert_int(int(state.squad[1]["rescue_target_index"])).is_equal(0)
+	assert_int(int(state.squad[3]["rescue_target_index"])).is_equal(2)
+	assert_bool(String(state.squad[1]["action"]).begins_with("rescue_")).is_true()
+
+	for _tick in range(40):
+		var commands: Array[Dictionary] = []
+		Simulation.step(state, commands)
+	assert_str(String(state.squad[1]["action"])).is_equal("treating")
+	assert_vector(state.squad[0]["position"]).is_equal(state.map.tile_center(Vector2i(4, 4)))
+
+	for _tick in range(120):
+		var commands: Array[Dictionary] = []
+		Simulation.step(state, commands)
+	assert_str(String(state.squad[0]["status"])).is_equal("active")
+	assert_int(int(state.squad[0]["health"])).is_equal(40)
+
+
+func test_interrupted_treatment_restarts_for_full_six_seconds() -> void:
+	var state: Variant = _cover_state()
+	state.combat_enabled = false
+	_set_soldier(state, 0, Vector2i(4, 4), 0, Vector2i(4, 4))
+	_set_downed(state, 0)
+	_set_soldier(state, 1, Vector2i(4, 4), 0, Vector2i(4, 4))
+	var rescuer: Dictionary = state.squad[1]
+	rescuer["action"] = "treating"
+	rescuer["rescue_target_team"] = "blue"
+	rescuer["rescue_target_index"] = 0
+	rescuer["treatment_ticks_remaining"] = 70
+	rescuer["cover_slot"] = {"tile": Vector2i(4, 4), "direction": "east", "level": MapGrid.COVER_HIGH}
+	rescuer["cover_ticks"] = 40
+	state.squad[1] = rescuer
+	var casualty: Dictionary = state.squad[0]
+	casualty["rescued_by_team"] = "blue"
+	casualty["rescued_by_index"] = 1
+	state.squad[0] = casualty
+	_set_suppression(state, 1, 40)
+	_step_to_next_behavior(state)
+	assert_int(int(state.squad[1]["treatment_ticks_remaining"])).is_equal(120)
+	assert_bool(String(state.squad[1]["action"]) != "treating").is_true()
+
+	_set_suppression(state, 1, 0)
+	_step_to_next_behavior(state)
+	assert_str(String(state.squad[1]["action"])).is_equal("treating")
+	assert_int(int(state.squad[1]["treatment_ticks_remaining"])).is_equal(120)
+
+
 func _cover_state() -> Variant:
 	var cover: Array[Dictionary] = [
 		{"tile": Vector2i(4, 4), "direction": "east", "level": MapGrid.COVER_HIGH},
@@ -122,6 +183,29 @@ func _set_soldier(
 	soldier["latest_shooter_team"] = "red"
 	soldier["latest_shooter_index"] = 0
 	state.squad[index] = soldier
+
+
+func _set_downed(state: Variant, index: int) -> void:
+	var soldier: Dictionary = state.squad[index]
+	soldier["status"] = "downed"
+	soldier["health"] = 0
+	soldier["downed_ticks_remaining"] = 900
+	state.squad[index] = soldier
+
+
+func _set_suppression(state: Variant, index: int, suppression: int) -> void:
+	var soldier: Dictionary = state.squad[index]
+	soldier["suppression"] = suppression
+	state.squad[index] = soldier
+
+
+func _rescuers_assigned_to(state: Variant, casualty_index: int) -> int:
+	var count := 0
+	for soldier: Dictionary in state.squad:
+		if String(soldier.get("rescue_target_team", "")) == "blue":
+			if int(soldier.get("rescue_target_index", -1)) == casualty_index:
+				count += 1
+	return count
 
 
 func _step_to_next_behavior(state: Variant) -> void:
